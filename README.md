@@ -110,6 +110,8 @@ assert result.reason == "bulk_delete"
 
 Use `--batch` or `--jsonl` for one complete operation. The evaluator adds counts and uses the most restrictive label. It can reject bad input early and waits for EOF before allowing or requesting review. A malformed part, a different action or target (`mixed_operation`), or a total above 255 (`count_overflow`) denies the whole operation. Omit `--summary` and `--stop-on-block` here.
 
+If the host knows the item count in advance, pass `--aggregate --expect-total 3` or `check_parts(..., expected_total=3)`. Two rows of 2 and 1 match. A short or excess total returns `deny / incomplete_operation`. Get the total independently of the stream.
+
 The host must check that every part refers to the same actual target and that all parts arrived. Two recipients can both be classified as `registered`. The engine cannot distinguish them or detect a truncated stream ending at a valid record.
 
 ### Try the compiled policy

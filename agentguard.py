@@ -11,7 +11,7 @@ from pathlib import Path
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
 USAGE = """usage: python3 agentguard.py [OPTIONS] ACTION TARGET LABEL COUNT
-       python3 agentguard.py [OPTIONS] (--batch | --jsonl) [--aggregate | --summary | --stop-on-block]
+       python3 agentguard.py [OPTIONS] (--batch | --jsonl) [--aggregate [--expect-total N] | --summary | --stop-on-block]
   OPTIONS  --native   --read-only   --explain en|ko (except with --summary)
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
@@ -205,9 +205,11 @@ class Evaluator:
     def __call__(self, args):
         return self.operation((args,))
 
-    def operation(self, records):
+    def operation(self, records, *, expected_total=None):
         """Return one verdict. A valid prefix is never enough to authorize a call."""
         if type(self.native) is not bool or type(self.read_only) is not bool:
+            return "deny", "invalid_input"
+        if expected_total is not None and (type(expected_total) is not int or not 1 <= expected_total <= 255):
             return "deny", "invalid_input"
         combined = None
         try:
@@ -233,6 +235,8 @@ class Evaluator:
                 combined = (*combined[:2], label, total)
             if combined is None:
                 return "deny", "invalid_input"
+            if expected_total is not None and combined[3] != expected_total:
+                return "deny", "incomplete_operation"
             if self.native:
                 return self.backend.decide(combined, read_only=self.read_only)
             result = lookup(combined, self.backend)
@@ -270,13 +274,13 @@ def check(action: str, target: str, label: str, count: int, *,
 
 
 def check_parts(action: str, target: str, parts: list[tuple[str, int]] | tuple[tuple[str, int], ...],
-                *, native: bool = False, read_only: bool = False) -> Decision:
+                *, expected_total: int | None = None, native: bool = False, read_only: bool = False) -> Decision:
     """Check one operation from a nonempty sequence of (label, count) pairs."""
     if type(parts) not in (list, tuple):
         return Decision("deny", "invalid_input")
     records = (typed_request(action, target, *part) if type(part) in (tuple, list) and len(part) == 2
                else [] for part in parts)
-    return Decision(*Evaluator(native, read_only=read_only).operation(records))
+    return Decision(*Evaluator(native, read_only=read_only).operation(records, expected_total=expected_total))
 
 
 def preview(args, table=TABLE):
@@ -337,6 +341,8 @@ EXPLANATIONS = {
     "read_only": ("This session permits reads only.", "이 세션에서는 읽기만 허용됩니다."),
     "mixed_operation": ("All parts must have the same action and target.",
                         "한 작업으로 묶으려면 작업 종류와 대상이 모두 같아야 합니다."),
+    "incomplete_operation": ("The combined item count differs from the expected total.",
+                             "합산한 건수가 예상한 전체 건수와 다릅니다."),
     "count_overflow": ("The combined count exceeds 255.", "한 작업의 전체 건수가 255건을 넘습니다."),
     "scope": ("This target is outside the permitted scope for this action.",
               "이 작업에 허용된 대상이 아닙니다."),
@@ -365,6 +371,7 @@ def main(args):
     if args in (["--help"], ["-h"]):
         print(USAGE, file=sys.stderr)
         return 64
+    expected_total = None
     flags = set()
     batch = None
     mode = None
@@ -376,6 +383,13 @@ def main(args):
             mode = args[0]
         elif args[0] in ("--batch", "--jsonl") and not batch:
             batch = args[0]
+        elif args[0] == "--expect-total" and expected_total is None and len(args) >= 2:
+            raw = args[1]
+            if not (1 <= len(raw) <= 3 and raw.isascii() and raw.isdecimal()
+                    and not raw.startswith("0") and int(raw) <= 255):
+                break
+            expected_total = int(raw)
+            args = args[1:]
         elif (args[0] == "--explain" and language is None
               and len(args) >= 2 and args[1] in ("en", "ko")):
             language = args[1]
@@ -384,11 +398,14 @@ def main(args):
             break
         args = args[1:]
     evaluate = Evaluator("--native" in flags, read_only="--read-only" in flags)
+    if expected_total is not None and mode != "--aggregate":
+        sys.stdout.buffer.write(encode(("deny", "invalid_input"), language))
+        return EXIT["deny"]
     summary = mode == "--summary"
     if batch and not args and not (summary and language):
         records = batch_requests(sys.stdin.buffer, jsonl=batch == "--jsonl")
         if mode == "--aggregate":
-            result = evaluate.operation(records)
+            result = evaluate.operation(records, expected_total=expected_total)
             sys.stdout.buffer.write(encode(result, language))
             return EXIT[result[0]]
         status = None
