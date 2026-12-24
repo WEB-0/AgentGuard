@@ -153,6 +153,19 @@ Pass `ACTION TARGET LABEL COUNT`. A workspace is an explicitly authorized projec
 
 Every other combination is denied, including `secret`, `outside`, unknown codes and count zero. The count covers the **entire operation**. A payment label refers to the metadata the agent can see. Payment credentials must stay outside the agent.
 
+### Node.js command-line hosts
+
+The [Node example](examples/agentguard.mjs) sends one JSON record through stdin with a timeout. It requires the native backend and explicit write intent by default. Use a trusted Python executable. The synchronous call blocks the calling thread.
+
+```js
+import { check } from './examples/agentguard.mjs'
+
+const result = check({ action: 'delete', target: 'workspace', label: 'private', count: 1 })
+if (!result.allowed) console.log(result.reason)
+```
+
+Check `result.allowed` explicitly. Both review and denial are objects. Run `node --test tests/node-host.test.mjs` for the portable tests, or set `AG_TEST_NATIVE=1` after building the library.
+
 ### Native integration
 
 Include [agentguard.h](include/agentguard.h). Compare `agentguard_abi_version()` with `AG_ABI_VERSION` before use. The current CLI requires this marker. Rebuild with `make prove` if upgrading from v0.2.0 or earlier. The marker checks compatibility only.
