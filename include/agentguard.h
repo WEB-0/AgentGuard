@@ -28,6 +28,9 @@ uint8_t agentguard_decide_checked(uint64_t action, uint64_t target, uint64_t lab
 uint8_t agentguard_decide(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_rule(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_effect(uint8_t rule);
+/* Use the checked forms before narrowing host classifications or verdicts. */
+uint8_t agentguard_join_label_checked(uint64_t left, uint64_t right);
+uint8_t agentguard_merge_checked(uint64_t left, uint64_t right);
 uint8_t agentguard_join_label(uint8_t left, uint8_t right);
 /* Fold nonempty parts from the first count. Zero propagates an invalid total. */
 uint8_t agentguard_add_count(uint64_t left, uint64_t right);
