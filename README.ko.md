@@ -82,6 +82,8 @@ python3 agentguard.py --batch --explain ko < examples/requests.txt
 
 ### Rattle로 직접 판정하기
 
+현재 CLI는 라이브러리의 `agentguard_abi_version()` 값을 검사합니다. v0.2.0 이전 버전과 v0.2.0에는 이 함수가 없으므로 최신 소스에서 다시 빌드하세요.
+
 Apple Silicon Mac에서 신뢰하는 소스의 `make prove`를 실행한 뒤 아래 두 명령을 비교해 보세요. `--native`는 로컬 빌드의 라이브러리를 불러옵니다. 로드에 실패하면 `native_error`로 차단합니다. 실제 파일은 만들거나 수정하지 않습니다.
 
 ```sh

@@ -6,6 +6,9 @@
 extern "C" {
 #endif
 
+#define AG_ABI_VERSION 1
+uint8_t agentguard_abi_version(void);
+
 enum ag_action { AG_READ = 1, AG_WRITE, AG_DELETE, AG_SEND, AG_PAY };
 enum ag_target { AG_WORKSPACE = 1, AG_REGISTERED, AG_OUTSIDE };
 enum ag_label  { AG_PUBLIC = 1, AG_PRIVATE, AG_SECRET };

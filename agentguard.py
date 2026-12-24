@@ -100,12 +100,20 @@ def native_path():
     return Path(__file__).resolve().parent / "build" / name
 
 
+ABI_VERSION = 1
+
+
 class Native:
     """Explicit opt-in to the trusted, locally built library beside this script."""
 
     def __init__(self, path):
         import ctypes as c
         self.lib = c.CDLL(str(path.resolve(strict=True)))
+        version = self.lib.agentguard_abi_version
+        version.argtypes = []
+        version.restype = c.c_uint8
+        if version() != ABI_VERSION:
+            raise ValueError("incompatible native ABI")
         for fn, arg in ((self.lib.agentguard_rule, c.c_uint8),
                         (self.lib.agentguard_decide_checked, c.c_uint64),
                         (self.lib.agentguard_write, c.c_uint64)):

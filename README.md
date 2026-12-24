@@ -112,7 +112,9 @@ Every other combination is denied, including `secret`, `outside`, unknown codes 
 
 ### Native integration
 
-Include [agentguard.h](include/agentguard.h). A derived document inherits the most restrictive label of its sources. For instance, adding a private note to a public report prevents sending the result.
+Include [agentguard.h](include/agentguard.h). Compare `agentguard_abi_version()` with `AG_ABI_VERSION` before use. The current CLI requires this marker. Rebuild with `make prove` if upgrading from v0.2.0 or earlier. The marker checks compatibility only.
+
+A derived document inherits the most restrictive label of its sources. For instance, adding a private note to a public report prevents sending the result.
 
 ```c
 uint8_t label = agentguard_join_label(AG_PUBLIC, AG_PRIVATE);

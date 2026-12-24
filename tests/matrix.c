@@ -38,6 +38,10 @@ static const uint8_t effects[256] = {
 };
 
 int main(int argc, char **argv) {
+    if (agentguard_abi_version() != AG_ABI_VERSION) {
+        fprintf(stderr, "Library and header ABI versions differ\n");
+        return 1;
+    }
     int full = argc == 2 && strcmp(argv[1], "--full") == 0;
     if (argc != 1 && !full) return 2;
     for (unsigned i = 0; i < 256; ++i) {

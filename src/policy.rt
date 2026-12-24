@@ -273,3 +273,11 @@ pub extern "C" fn agentguard_write(target: u64, label: u64, count: u64, mode: u6
         0
     }
 }
+
+// ABI generation is separate from the package version and decision table.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_abi_version() -> u8
+    ensures generation { result ≡ 1 }
+{
+    1
+}
