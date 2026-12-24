@@ -30,3 +30,24 @@ class PolicyDiff(unittest.TestCase):
             self.assertEqual(result["new_allows"], 254)
             after.write_text("{}")
             self.assertEqual(diff(2), b"")
+
+    def test_permission_gate_and_pinned_digest(self):
+        sys.path.insert(0, str(ROOT))
+        from agentguard import TABLE, TABLE_SHA256, load_table, table_digest
+        self.assertEqual(table_digest(load_table(TABLE)), TABLE_SHA256)
+        with TemporaryDirectory() as folder:
+            after = Path(folder) / "next.json"
+            rows = json.loads(TABLE.read_bytes())
+            rows["read workspace public"][0] = "deny scope"
+            rows["send registered private"][0] = "deny scope"
+            for relaxed in (False, True):
+                if relaxed:
+                    rows["delete workspace public"][1] = "ask review_delete"
+                after.write_text(json.dumps(rows))
+                proc = subprocess.run([sys.executable, "-I", ROOT / "tools/policy_diff.py",
+                                       TABLE, after, "--fail-on", "relaxation"], capture_output=True)
+                self.assertEqual(proc.returncode, int(relaxed))
+                report = json.loads(proc.stdout)
+                self.assertEqual(report["before_sha256"], TABLE_SHA256)
+                self.assertEqual(report["relaxed"], 254 if relaxed else 0)
+                self.assertTrue({"tightened", "reason_only"} <= {c["kind"] for c in report["changes"]})

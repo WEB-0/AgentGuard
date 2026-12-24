@@ -55,6 +55,10 @@ Run after `make snapshot` and before committing. The report counts changed reque
 
 `make snapshot` 실행 후 커밋 전에 변경된 요청과 새로 허용되는 요청의 수를 비교하세요. 2~255건 구간 한 칸의 변화는 요청 254개에 해당합니다. 종료 코드는 동일하면 0, 차이가 있으면 1, 형식이 잘못되면 2입니다.
 
+For a gate on looser decisions only, append `--fail-on relaxation`. A denial becoming reviewable counts as a relaxation, as does a new allow. Changes to reasons alone stay visible in the report. Compare the two canonical digests to identify the snapshots.
+
+허용 범위가 넓어지는 경우만 검사하려면 `--fail-on relaxation`을 붙이세요. 차단에서 승인 필요로 바뀐 경우도 포함합니다. 사유만 바뀐 경우에는 보고서에 표시하고 통과합니다.
+
 ## Checks
 
 Python 3.11+ · Run from the repository root / 저장소 최상위 폴더에서 실행하세요.
