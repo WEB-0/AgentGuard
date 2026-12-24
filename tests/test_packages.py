@@ -77,3 +77,30 @@ class Packages(unittest.TestCase):
             self.assertEqual(list(copies), ["preview"])
             self.assertFalse((copies["preview"] / "build").exists())
             self.assertEqual((copies["preview"] / "policy.json").read_bytes(), (ROOT / "policy.json").read_bytes())
+
+    def test_archive_mode_drift_and_late_sidecar(self):
+        from tools.check_packages import unpack
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for source in FILES["macos-arm64"]:
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"fixture")
+            output = root / "out"
+            package(root, output, "dev")
+            (root / "build/libagentguard.dylib.axioms").touch()
+            with self.assertRaisesRegex(ValueError, "sidecar"):
+                unpack(root, output, root / "copies", "dev")
+            package(root, output, "dev", preview_only=True)
+            path = output / "AgentGuard-dev-preview.zip"
+            with zipfile.ZipFile(path) as source_zip:
+                files = [(entry, source_zip.read(entry)) for entry in source_zip.infolist()]
+            with zipfile.ZipFile(path, "w") as changed:
+                for entry, data in files:
+                    if entry.filename.endswith("/agentguard.py"):
+                        entry.external_attr = 0o100644 << 16
+                    changed.writestr(entry, data)
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            (output / "SHA256SUMS").write_bytes(f"{digest}  {path.name}\n".encode())
+            with self.assertRaisesRegex(ValueError, "permissions"):
+                unpack(root, output, root / "copies", "dev", preview_only=True)

@@ -10,9 +10,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from packages import FILES, ROOT, archive_name, member_name
+from agentguard import require_native_artifact
 
 
 def unpack(root, output, folder, version, *, preview_only=False):
+    if not preview_only:
+        require_native_artifact(root / "build/libagentguard.dylib")
     kinds = ("preview",) if preview_only else FILES
     archives = {kind: archive_name(version, kind) for kind in kinds}
     lines = []
@@ -30,8 +33,15 @@ def unpack(root, output, folder, version, *, preview_only=False):
             if sorted(archive.namelist()) != sorted(expected):
                 raise ValueError("unexpected archive layout")
             for member, source in expected.items():
-                data = (root / source).read_bytes()
-                if archive.getinfo(member).file_size != len(data) or archive.read(member) != data:
+                src = root / source
+                if src.is_symlink() or not src.is_file():
+                    raise ValueError(f"invalid source at {source}")
+                info = archive.getinfo(member)
+                mode = 0o100755 if source == "agentguard.py" else 0o100644
+                if info.create_system != 3 or info.external_attr >> 16 != mode:
+                    raise ValueError(f"unexpected archive permissions at {source}")
+                data = src.read_bytes()
+                if not data or info.file_size != len(data) or archive.read(member) != data:
                     raise ValueError(f"archive differs from local build at {source}")
                 archive.extract(member, folder)
     return {kind: folder / name for kind, name in archives.items()}
