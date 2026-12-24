@@ -75,3 +75,18 @@ class BatchPreview(unittest.TestCase):
         self.assertEqual([r["reason"] for r in rows], ["invalid_input"] * len(bad) + ["local"])
         self.assertTrue(all("explanation" in r for r in rows))
         self.assertEqual(batch(good, "--jsonl")[1][0]["reason"], "invalid_input")
+
+    def test_summary_only_includes_fixed_counters(self):
+        for mode, name in (("--batch", "requests.txt"), ("--jsonl", "requests.jsonl")):
+            data = (ROOT / "examples" / name).read_bytes() + b"do-not-log\n"
+            code, rows = batch(data, "--summary", mode=mode)
+            self.assertEqual(code, 1)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["total"], 4)
+            self.assertEqual(rows[0]["decisions"], {"allow": 1, "ask": 1, "deny": 2})
+            self.assertEqual(rows[0]["reasons"]["invalid_input"], 1)
+            self.assertNotIn("do-not-log", str(rows))
+        self.assertEqual(batch(b"delete workspace public 1\n", "--summary")[0], 2)
+        self.assertEqual(batch(b"read workspace public 1\n", "--summary")[0], 0)
+        self.assertEqual(batch(b"", "--summary")[1][0]["error"], "invalid_input")
+        self.assertEqual(batch(b"read workspace public 1", "--summary", "--explain", "en")[0], 1)
