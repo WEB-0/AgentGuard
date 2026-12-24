@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline preview of src/policy.rt using its generated decision table."""
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -35,6 +36,14 @@ def unique_rows(pairs):
     return rows
 
 
+TABLE_SHA256 = "fe4428fdc2a9f9c03601fbbde74ecef71fa5db58022b4abf3c0a7cb28e19d8b5"
+
+
+def table_digest(rows):
+    canonical = json.dumps(rows, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("ascii")).hexdigest()
+
+
 def load_table(path):
     # Only a complete v1 table can be used. No policy decisions live in the parser.
     with path.open("rb") as stream:
@@ -48,6 +57,8 @@ def load_table(path):
         if (not isinstance(row, list) or len(row) != 2
                 or any(not isinstance(cell, str) or cell not in ANSWERS for cell in row)):
             raise ValueError("invalid answer")
+    if table_digest(rows) != TABLE_SHA256:
+        raise ValueError("unexpected policy contents")
     return rows
 
 
