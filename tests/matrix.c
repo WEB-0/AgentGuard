@@ -37,6 +37,32 @@ static const uint8_t effects[256] = {
     [AG_REVIEW_SEND] = AG_ASK, [AG_REVIEW_PAYMENT] = AG_ASK
 };
 
+// Hosts may regroup parts across workers. A veto, a secret or an invalid
+// total must survive both left and right folds, including unknown codes.
+static int check_folds(void) {
+    for (unsigned x = 0; x < 256; ++x)
+    for (unsigned y = 0; y < 256; ++y) {
+        uint8_t sum = agentguard_add_count(x, y);
+        uint8_t label = agentguard_join_label(x, y);
+        uint8_t effect = agentguard_merge(x, y);
+        if (sum != agentguard_add_count(y, x) || label != agentguard_join_label(y, x) ||
+            effect != agentguard_merge(y, x)) {
+            fprintf(stderr, "Asymmetric fold at %u,%u\n", x, y);
+            return 1;
+        }
+        for (unsigned z = 0; z < 256; ++z) {
+            if (agentguard_add_count(sum, z) != agentguard_add_count(x, agentguard_add_count(y, z)) ||
+                agentguard_join_label(label, z) != agentguard_join_label(x, agentguard_join_label(y, z)) ||
+                agentguard_merge(effect, z) != agentguard_merge(x, agentguard_merge(y, z))) {
+                fprintf(stderr, "Regrouping changed result at %u,%u,%u\n", x, y, z);
+                return 1;
+            }
+        }
+    }
+    puts("16777216 byte triples passed composition checks");
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (agentguard_abi_version() != AG_ABI_VERSION) {
         fprintf(stderr, "Library and header ABI versions differ\n");
@@ -44,6 +70,7 @@ int main(int argc, char **argv) {
     }
     int full = argc == 2 && strcmp(argv[1], "--full") == 0;
     if (argc != 1 && !full) return 2;
+    if (!full && check_folds()) return 1;
     for (unsigned i = 0; i < 256; ++i) {
         if (agentguard_effect(i) != effects[i]) {
             fprintf(stderr, "Unexpected effect for rule %u\n", i);
