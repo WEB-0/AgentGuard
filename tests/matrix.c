@@ -139,6 +139,23 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
+    // Include codes whose low byte would look like a valid target or mode.
+    const uint64_t fields[] = {0, 1, 2, 3, 4, 255, 257, UINT64_MAX};
+    const size_t width = sizeof fields / sizeof fields[0];
+    for (size_t a = 0; a < width; ++a)
+    for (size_t b = 0; b < width; ++b)
+    for (size_t c = 0; c < width; ++c)
+    for (size_t d = 0; d < width; ++d)
+    for (size_t e = 0; e < width; ++e) {
+        uint64_t src = fields[a], dst = fields[b], label = fields[c], n = fields[d], mode = fields[e];
+        unsigned expected = src == AG_WORKSPACE && dst == AG_WORKSPACE && n == 1 &&
+                            (label == AG_PUBLIC || label == AG_PRIVATE) &&
+                            (mode == AG_CREATE_ONLY || mode == AG_REPLACE) ? AG_ASK : AG_DENY;
+        if (agentguard_move(src, dst, label, n, mode) != expected) {
+            fprintf(stderr, "Move mismatch at fields[%zu,%zu,%zu,%zu,%zu]\n", a,b,c,d,e);
+            return 1;
+        }
+    }
     // The stricter write API may only add restrictions to a normal write.
     for (unsigned t = 0; t <= 4; ++t)
     for (unsigned l = 0; l <= 4; ++l)
