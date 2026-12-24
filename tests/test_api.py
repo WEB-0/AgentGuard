@@ -35,3 +35,17 @@ class TypedPreview(unittest.TestCase):
                     patch("ctypes.CDLL", return_value=incompatible):
                 self.assertEqual(check("read", "workspace", "public", 1, native=True).reason, "native_error")
         library.agentguard_decide_checked.assert_not_called()
+
+    def test_session_reuses_policy_without_carrying_over_decisions(self):
+        from agentguard import Evaluator, load_table
+        with patch("agentguard.load_table", wraps=load_table) as load:
+            session = Evaluator(read_only=True)
+            self.assertFalse(session.check("write", "workspace", "public", 1))
+            self.assertTrue(session.check_parts("read", "workspace", [("public", 1), ("private", 1)]))
+            self.assertFalse(session.check("read", "workspace", "public", True))
+            load.assert_called_once()
+        with patch("agentguard.load_table", side_effect=OSError) as load:
+            session = Evaluator()
+            self.assertFalse(session.check("read", "workspace", "public", 1))
+            self.assertEqual(session.check_parts("read", "workspace", [("public", 1)]).reason, "table_error")
+            load.assert_called_once()

@@ -202,6 +202,17 @@ class Evaluator:
         self.backend = None
         self.failure = None
 
+    def check(self, action: str, target: str, label: str, count: int) -> "Decision":
+        return Decision(*self(typed_request(action, target, label, count)))
+
+    def check_parts(self, action: str, target: str, parts: list[tuple[str, int]] | tuple[tuple[str, int], ...],
+                    *, expected_total: int | None = None) -> "Decision":
+        if type(parts) not in (list, tuple):
+            return Decision("deny", "invalid_input")
+        records = (typed_request(action, target, *part) if type(part) in (tuple, list) and len(part) == 2
+                   else [] for part in parts)
+        return Decision(*self.operation(records, expected_total=expected_total))
+
     def __call__(self, args):
         return self.operation((args,))
 
@@ -269,18 +280,14 @@ def typed_request(action, target, label, count):
 def check(action: str, target: str, label: str, count: int, *,
           native: bool = False, read_only: bool = False) -> Decision:
     """Evaluate one scenario. Only allow is truthy. Never execute the action."""
-    evaluate = Evaluator(native, read_only=read_only)
-    return Decision(*evaluate(typed_request(action, target, label, count)))
+    return Evaluator(native, read_only=read_only).check(action, target, label, count)
 
 
 def check_parts(action: str, target: str, parts: list[tuple[str, int]] | tuple[tuple[str, int], ...],
                 *, expected_total: int | None = None, native: bool = False, read_only: bool = False) -> Decision:
     """Check one operation from a nonempty sequence of (label, count) pairs."""
-    if type(parts) not in (list, tuple):
-        return Decision("deny", "invalid_input")
-    records = (typed_request(action, target, *part) if type(part) in (tuple, list) and len(part) == 2
-               else [] for part in parts)
-    return Decision(*Evaluator(native, read_only=read_only).operation(records, expected_total=expected_total))
+    evaluate = Evaluator(native, read_only=read_only)
+    return evaluate.check_parts(action, target, parts, expected_total=expected_total)
 
 
 def preview(args, table=TABLE):
