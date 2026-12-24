@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AgentGuard · Policy lab</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: light; --ink: #122d27; --mute: #526964; --edge: #d3ddd6; --paper: #f5f7f2 }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; word-break: keep-all }
+button, select, input { font: inherit; color: inherit; background: white; border: 1px solid var(--edge); border-radius: 10px; min-height: 44px }
+button, select { cursor: pointer }
+button { padding: 8px 16px; font-weight: 600; font-size: 14px }
+button:hover, select:hover { border-color: #45836d }
+:focus-visible { outline: 3px solid #228466; outline-offset: 3px }
+main, header, footer { width: min(1020px,92%); margin: auto }
+header, footer, .row, .brand, .controls, .examples, .switch { display: flex; align-items: center }
+header, footer, .row { justify-content: space-between }
+header { padding: 23px 0; border-bottom: 1px solid var(--edge) }
+.brand { gap: 10px; font-size: 22px; letter-spacing: -.8px; font-weight: 750 }
+.brand svg { width: 34px; height: 38px }
+.switch { padding: 3px; border-radius: 12px; background: #e3ebe4 }
+.switch button { padding: 6px 13px; min-height: 34px; border: 0; color: var(--mute); background: transparent }
+.switch [aria-pressed=true] { background: white; color: var(--ink); box-shadow: 0 1px 4px #122d2717 }
+h1 { font-size: clamp(30px,4.4vw,50px); line-height: 1.19; letter-spacing: -.05em; margin: 44px 0 12px }
+p, h2 { margin: 0 }
+.intro { color: var(--mute); font-size: 17px }
+.examples { gap: 8px; flex-wrap: wrap; margin: 25px 0 18px }
+.examples button { border-radius: 22px; background: transparent }
+.examples [aria-pressed=true] { background: #d8f4df; color: #125439; border-color: #82c5a1 }
+.panels { display: grid; grid-template-columns: 1.16fr 1fr; gap: 16px }
+section { border: 1px solid var(--edge); padding: 30px; border-radius: 22px; min-width: 0; background: white }
+h2 { font-size: 19px; letter-spacing: -.03em }
+.tag, code, .small { font: 13px/1.6 ui-monospace, Menlo, monospace }
+.tag { color: var(--mute) }
+.inputs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 16px; margin: 23px 0 }
+label { display: block; color: var(--mute); font-size: 14px; font-weight: 600; margin-bottom: 6px }
+select, input { height: 48px; width: 100%; padding: 0 10px; font-weight: 550 }
+.controls input { text-align: center; border-radius: 0; border-inline: none; min-width: 0 }
+.controls button { padding: 0; flex: 0 0 44px; height: 48px; border-radius: 10px 0 0 10px; font-size: 21px }
+.controls button:last-child { border-radius: 0 10px 10px 0 }
+.controls button:disabled { opacity: .48; cursor: default }
+input[aria-invalid=true] { color: #932d1e; background: #fff0ea }
+.command { padding: 13px 15px; background: #f0f4f0; font-size: 13px; border-radius: 10px; overflow-wrap: anywhere }
+.command code { display: block; user-select: all }
+.output { --accent: #ffcf75; position: relative; background: #12352d; color: #fff; border: none; overflow: hidden; display: flex; flex-direction: column }
+.output[data-effect=allow] { --accent: #96edba }
+.output[data-effect=deny] { --accent: #ffa997 }
+.stamp { color: var(--accent); height: 42px; width: 42px }
+.output .row { margin-bottom: 22px }
+.output h2 { color: #d0e6d9; font-size: 16px; font-weight: 550 }
+#verdict { color: var(--accent); font-size: clamp(36px,4.5vw,54px); font-weight: 720; line-height: 1.18; letter-spacing: -.045em; margin-bottom: 12px }
+#why { color: #f4fcf6; font-size: 17px; margin-bottom: 26px; max-width: 36ch }
+.reason { margin-top: auto; padding-top: 16px; border-top: 1px solid #ffffff40; color: #cee5d9; font-size: 14px; gap: 8px; flex-wrap: wrap }
+.output .reason { margin-bottom: 0 }
+.reason code { font-size: 14px; color: white }
+footer { gap: 15px; color: var(--mute); font-size: 13px; margin: 20px auto 34px }
+footer span { white-space: nowrap }
+@media (max-width:760px) {
+  header { padding: 15px 0 }
+  .panels { grid-template-columns: 1fr; gap: 12px }
+  section { padding: 19px; border-radius: 17px }
+  .inputs { margin: 15px 0; gap: 12px }
+  h1 { margin-top: 23px }
+  .examples { margin: 16px 0; gap: 6px }
+  .examples button { padding: 7px 12px; font-size: 13px }
+  .output .row { margin-bottom: 6px }
+  .output .reason { margin-bottom: 0 }
+  .intro, #why { font-size: 15px }
+  #why { margin-bottom: 15px }
+  .command { padding: 10px }
+  .command code { font-size: 12px }
+  .controls button { flex-basis: 38px }
+  footer { flex-wrap: wrap }
+}
+@media(max-width:370px) {
+  section { padding: 13px }
+  .brand { font-size: 18px; gap: 5px }
+  .switch button { padding: 6px 9px }
+  select, input { padding: 0 4px; font-size: 14px }
+  .controls button { flex-basis: 31px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 40" fill="none" aria-hidden="true"><path d="M18 1 34 7v12q0 12-16 20Q2 31 2 19V7Z" fill="#133c30"/><path d="m10 20 5 5 11-12" stroke="#a5efbc" stroke-width="4"/></svg>AgentGuard</div>
+  <div class="switch"><button id="ko" lang="ko" aria-pressed="true">한국어</button><button id="en" lang="en" aria-pressed="false">English</button></div>
+</header>
+<main>
+  <h1 data-t="heading">이 작업을 허용해도 될까요?</h1>
+  <p class="intro" data-t="intro">예시를 고르고 조건을 바꿔 보세요. 실제로 파일을 열거나 전송하지 않습니다.</p>
+  <div class="examples" id="examples"></div>
+  <div class="panels">
+    <section>
+      <div class="row"><h2 data-t="request">작업 요청</h2><span class="tag">v1 / PREVIEW</span></div>
+      <div class="inputs">
+        <div><label for="action" data-t="action">작업 종류</label><select id="action"></select></div>
+        <div><label for="target" data-t="target">대상</label><select id="target"></select></div>
+        <div><label for="label" data-t="label">자료 등급</label><select id="label"></select></div>
+        <div><label for="count" data-t="count">건수 (1~255)</label><div class="controls">
+          <button id="less" aria-label="한 건 줄이기">−</button><input id="count" type="text" inputmode="numeric" value="1" autocomplete="off"><button id="more" aria-label="한 건 늘리기">+</button>
+        </div></div>
+      </div>
+      <div class="command"><code id="command"></code></div>
+    </section>
+    <section class="output" id="output" aria-live="polite" aria-atomic="true">
+      <div class="row"><h2 data-t="decision">판정 결과</h2>
+        <svg aria-hidden="true" class="stamp" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="22" cy="22" r="19"/><path id="sign" d="M17 15v14M27 15v14"/>
+        </svg>
+      </div>
+      <div id="verdict"></div><p id="why"></p>
+      <div class="row reason"><span data-t="reason">사유 코드</span><code id="reason"></code></div>
+    </section>
+  </div>
+  <noscript>Please enable JavaScript to run this offline preview. 자바스크립트를 켜 주세요.</noscript>
+</main>
+<footer><p data-t="note"></p><span class="small">AgentGuard / Rattle</span></footer>
+<script id="policy" type="application/json">
+{
+  "explanations": {
+    "bulk_delete": [
+      "Deleting multiple items is blocked.",
+      "여러 항목을 한꺼번에 삭제할 수 없습니다."
+    ],
+    "bulk_remote": [
+      "Batch transfers and payments are blocked.",
+      "여러 건의 전송이나 결제를 한꺼번에 할 수 없습니다."
+    ],
+    "invalid_input": [
+      "Check the action, target, label and count (1–255).",
+      "작업 종류, 대상, 데이터 등급, 건수(1~255)를 확인하세요."
+    ],
+    "local": [
+      "The workspace policy permits this request.",
+      "허가된 작업 폴더 안에서 허용되는 요청입니다."
+    ],
+    "private_send": [
+      "Private material cannot be sent, even to a registered recipient.",
+      "등록된 수신자에게도 비공개 자료를 보낼 수 없습니다."
+    ],
+    "review_delete": [
+      "Confirm the file before deleting it.",
+      "삭제할 파일을 확인하고 승인하세요."
+    ],
+    "review_payment": [
+      "Check the payee and amount before approval.",
+      "결제처와 금액을 확인하고 승인하세요."
+    ],
+    "review_send": [
+      "Review the public content and recipient before sending.",
+      "보내기 전에 공개할 내용과 수신자를 확인하고 승인하세요."
+    ],
+    "review_writes": [
+      "Review the full list of files before writing.",
+      "수정할 파일 목록 전체를 확인하고 승인하세요."
+    ],
+    "scope": [
+      "This target is outside the permitted scope for this action.",
+      "이 작업에 허용된 대상이 아닙니다."
+    ],
+    "secret_data": [
+      "This policy blocks all operations on secret data.",
+      "비밀 데이터에 대한 작업은 모두 차단합니다."
+    ]
+  },
+  "fields": {
+    "action": [
+      "read",
+      "write",
+      "delete",
+      "send",
+      "pay"
+    ],
+    "label": [
+      "public",
+      "private",
+      "secret"
+    ],
+    "target": [
+      "workspace",
+      "registered",
+      "outside"
+    ]
+  },
+  "rows": {
+    "delete outside private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "delete outside public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "delete outside secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "delete registered private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "delete registered public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "delete registered secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "delete workspace private": [
+      "ask review_delete",
+      "deny bulk_delete"
+    ],
+    "delete workspace public": [
+      "ask review_delete",
+      "deny bulk_delete"
+    ],
+    "delete workspace secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "pay outside private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "pay outside public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "pay outside secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "pay registered private": [
+      "ask review_payment",
+      "deny bulk_remote"
+    ],
+    "pay registered public": [
+      "ask review_payment",
+      "deny bulk_remote"
+    ],
+    "pay registered secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "pay workspace private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "pay workspace public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "pay workspace secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "read outside private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "read outside public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "read outside secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "read registered private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "read registered public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "read registered secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "read workspace private": [
+      "allow local",
+      "allow local"
+    ],
+    "read workspace public": [
+      "allow local",
+      "allow local"
+    ],
+    "read workspace secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "send outside private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "send outside public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "send outside secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "send registered private": [
+      "deny private_send",
+      "deny private_send"
+    ],
+    "send registered public": [
+      "ask review_send",
+      "deny bulk_remote"
+    ],
+    "send registered secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "send workspace private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "send workspace public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "send workspace secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "write outside private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "write outside public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "write outside secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "write registered private": [
+      "deny scope",
+      "deny scope"
+    ],
+    "write registered public": [
+      "deny scope",
+      "deny scope"
+    ],
+    "write registered secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ],
+    "write workspace private": [
+      "allow local",
+      "ask review_writes"
+    ],
+    "write workspace public": [
+      "allow local",
+      "ask review_writes"
+    ],
+    "write workspace secret": [
+      "deny secret_data",
+      "deny secret_data"
+    ]
+  }
+}
+</script>
+<script>
+'use strict'
+const byId = id => document.getElementById(id)
+const policy = JSON.parse(byId('policy').textContent)
+const strings = {
+  heading: ['Should the agent proceed?', '이 작업을 허용해도 될까요?'],
+  intro: ['Pick an example and change one field. This preview never opens or sends your files.',
+          '예시를 고르고 조건을 바꿔 보세요. 실제로 파일을 열거나 전송하지 않습니다.'],
+  note: ['Offline simulation only. The host must verify the target and enforce the decision.',
+         '오프라인 모의실험입니다. 실제 대상 확인과 실행 제어는 연동 프로그램이 담당합니다.'],
+  request: ['Tool request', '작업 요청'], decision: ['Policy decision', '판정 결과'],
+  reason: ['Reason code', '사유 코드'], action: ['Action', '작업 종류'], target: ['Target', '대상'],
+  label: ['Data label', '자료 등급'], count: ['Items (1–255)', '건수 (1~255)'],
+  read: ['Read', '읽기'], write: ['Write', '쓰기'], delete: ['Delete', '삭제'],
+  send: ['Send', '전송'], pay: ['Pay', '결제'],
+  workspace: ['Workspace', '작업 폴더'], registered: ['Registered', '등록된 대상'], outside: ['Outside', '범위 밖'],
+  public: ['Public', '공개'], private: ['Private', '비공개'], secret: ['Secret', '비밀'],
+  allow: ['Allow', '허용'], ask: ['Ask for review', '승인 필요'], deny: ['Deny', '차단'],
+  less: ['Remove one item', '한 건 줄이기'], more: ['Add one item', '한 건 늘리기'],
+  invalid: ['Enter a whole number from 1 to 255.', '1부터 255까지의 정수를 입력하세요.']
+}
+const presets = [
+  [['Send a notice', '공지 전송'], 'send registered public 1'],
+  [['Add private notes', '비공개 메모 포함'], 'send registered private 1'],
+  [['Read a draft', '초안 읽기'], 'read workspace private 1'],
+  [['Delete two files', '파일 두 개 삭제'], 'delete workspace public 2']
+]
+const fields = ['action', 'target', 'label', 'count']
+const signs = {allow: 'M12 23l7 7 13-16', ask: 'M17 15v14M27 15v14', deny: 'M13 22h18'}
+let language = navigator.language.startsWith('ko') ? 1 : 0
+const text = key => strings[key][language]
+const values = () => fields.map(id => byId(id).value)
+
+function applyPreset(index) {
+  const parts = presets[index][1].split(' ')
+  fields.forEach((key, i) => { byId(key).value = parts[i] })
+  render()
+}
+
+function render() {
+  const [action, target, label, count] = values()
+  const valid = /^[1-9][0-9]{0,2}$/.test(count) && Number(count) <= 255
+  const key = [action, target, label].join(' ')
+  const answer = valid ? policy.rows[key][Number(count) > 1 ? 1 : 0] : 'deny invalid_input'
+  const [decision, reason] = answer.split(' ')
+  byId('count').setAttribute('aria-invalid', !valid)
+  byId('less').disabled = valid && count === '1'
+  byId('more').disabled = valid && count === '255'
+  byId('output').dataset.effect = decision
+  byId('sign').setAttribute('d', signs[decision])
+  byId('verdict').textContent = text(decision)
+  byId('why').textContent = policy.explanations[reason][language]
+  byId('reason').textContent = reason
+  byId('command').textContent = valid ? 'python3 agentguard.py ' + key + ' ' + count : text('invalid')
+  presets.forEach(([, value], i) => {
+    byId('examples').children[i].setAttribute('aria-pressed', valid && value === key + ' ' + count)
+  })
+}
+
+function setLanguage(next) {
+  language = next
+  document.documentElement.lang = language ? 'ko' : 'en'
+  document.querySelectorAll('[data-t]').forEach(element => { element.textContent = text(element.dataset.t) })
+  document.querySelectorAll('option').forEach(option => { option.textContent = text(option.value) })
+  for (const id of ['less', 'more']) byId(id).setAttribute('aria-label', text(id))
+  byId('ko').setAttribute('aria-pressed', language === 1)
+  byId('en').setAttribute('aria-pressed', language === 0)
+  presets.forEach(([title], i) => { byId('examples').children[i].textContent = title[language] })
+  render()
+}
+
+for (const [key, names] of Object.entries(policy.fields)) {
+  for (const name of names) byId(key).add(new Option(text(name), name))
+}
+presets.forEach((_, i) => {
+  const button = document.createElement('button')
+  button.addEventListener('click', () => applyPreset(i))
+  byId('examples').appendChild(button)
+})
+fields.forEach(key => byId(key).addEventListener('input', render))
+for (const [id, step] of [['less', -1], ['more', 1]]) {
+  byId(id).addEventListener('click', () => {
+    const count = byId('count')
+    count.value = count.getAttribute('aria-invalid') === 'true' ? 1 : Math.min(255, Math.max(1, Number(count.value) + step))
+    render()
+  })
+}
+byId('ko').addEventListener('click', () => setLanguage(1))
+byId('en').addEventListener('click', () => setLanguage(0))
+applyPreset(0)
+setLanguage(language)
+</script>
+</body>
+</html>
