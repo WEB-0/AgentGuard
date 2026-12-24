@@ -6,11 +6,14 @@ PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle --work build/proofs \
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so
 
-.PHONY: test bootstrap prove verify full negative linux snapshot FORCE
+.PHONY: test check-toolchain bootstrap prove verify full negative linux snapshot FORCE
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
 
-bootstrap: $(ROOT)/rattle
+bootstrap: check-toolchain
+
+check-toolchain: $(ROOT)/rattle
+	$(PYTHON) -I tools/check_toolchain.py "$(ROOT)"
 
 $(ROOT)/rattle:
 	sh tools/bootstrap.sh
@@ -20,12 +23,12 @@ prove: $(MAC)
 # Always check the current policy, even with newer artifacts from another branch.
 FORCE:
 
-$(MAC): src/policy.rt proofs/Lib.antt $(ROOT)/rattle FORCE
+$(MAC): src/policy.rt proofs/Lib.antt check-toolchain FORCE
 	$(PYTHON) -I tools/verified_build.py $@ $(PROVE) --target arm64-macos --soname @rpath/libagentguard.dylib $<
 
 linux: $(LINUX)
 
-$(LINUX): src/policy.rt proofs/Lib.antt $(ROOT)/rattle FORCE
+$(LINUX): src/policy.rt proofs/Lib.antt check-toolchain FORCE
 	$(PYTHON) -I tools/verified_build.py $@ $(PROVE) --target aarch64-linux --soname libagentguard.so $<
 
 build/matrix: tests/matrix.c include/agentguard.h $(MAC)
