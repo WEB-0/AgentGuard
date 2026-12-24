@@ -121,6 +121,10 @@ assert result.reason == "bulk_delete"
 
 두 수신자가 모두 `registered`여도 같은 사람인지는 알 수 없습니다. 실제 대상이 같은지, 빠진 묶음은 없는지 호스트에서 확인하세요.
 
+### Node.js에서 호출하기
+
+[Node.js 예제](examples/agentguard.mjs)는 명령줄 프로그램을 위한 동기 호출입니다. 기본적으로 네이티브 라이브러리를 요구하고 쓰기 방식을 명시해야 합니다. 승인 대기와 차단도 객체로 반환하므로 `result.allowed`를 확인하세요.
+
 ### Rattle로 직접 판정하기
 
 현재 CLI는 라이브러리의 `agentguard_abi_version()` 값을 검사합니다. v0.2.0 이하 버전에는 이 함수가 없으므로 최신 소스에서 다시 빌드하세요.
