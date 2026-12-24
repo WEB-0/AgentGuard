@@ -56,6 +56,16 @@ python3 agentguard.py --explain en send registered private 1
 # {"decision":"deny","reason":"private_send","explanation":"Private material cannot be sent, even to a registered recipient."}
 ```
 
+### Compare scenarios in one run
+
+```sh
+python3 agentguard.py --batch --explain en < examples/requests.txt
+```
+
+The [example](examples/requests.txt) returns allow, ask and deny, in that order. Give each independent scenario its own line with four space-separated fields. The CLI writes a JSON object per line. The exit code is 1 if anything was denied, 2 if any request needs review and none were denied, otherwise 0. You can combine `--batch` with `--native`.
+
+Blank, non-ASCII and oversized lines (over 4,096 bytes including the newline) each produce one denial. An empty stream also returns a denial. This is a comparison tool. For parts of a single operation, aggregate the counts **before** passing a request to the engine.
+
 ### Try the compiled policy
 
 On Apple Silicon, run `make prove` as described under [verification](#verification). Use `--native` only in a trusted checkout. It loads code from the local build directory, bypasses the JSON table and returns `deny / native_error` if the library cannot load. A compatible ARM64 Linux host can use the cross-built `build/libagentguard.so` in the same location.
@@ -122,11 +132,13 @@ Use Apple Silicon macOS 15+, Python 3.11+, Git, make and the Xcode Command Line 
 | --- | --- |
 | `make test` | Check all 11,475 named requests against an independent [policy test](tests/test_policy.py) and run CLI tests without the compiler |
 | `make prove` | Check contracts and build `build/libagentguard.dylib` |
-| `make verify` | Run the preview tests, native boundary checks, negative proof tests and snapshot comparison |
+| `make verify` | Run the preview tests, native boundary checks, negative proof tests, native CLI tests and snapshot comparison |
 | `make full` | Also run the C harness over every possible four-byte request |
 | `make linux` | Cross-compile `build/libagentguard.so` for ARM64 Linux from macOS |
 
 After an intentional policy change, update the independent [test matrix](tests/matrix.c) and run `make snapshot` to regenerate the preview. Review the diff and repeat `make full`.
+
+Current source adds three checked functions to the original five. Tests cover 25,700 write-mode cases, every byte pair for count aggregation and oversized inputs. The negative suite also checks an incorrect denial reason and a silent overwrite. The four-byte exhaustive sweep applies to the original rule and decision functions.
 
 ### What was checked in v0.1.0
 

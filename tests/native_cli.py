@@ -10,6 +10,14 @@ CLI = Path(__file__).resolve().parents[1] / "agentguard.py"
 
 
 class NativeCLI(unittest.TestCase):
+    def test_batch_uses_native_write_modes(self):
+        proc = subprocess.run([sys.executable, "-I", CLI, "--native", "--batch"],
+                              input="create workspace private 1\nreplace workspace private 1\n",
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertEqual([json.loads(line)["reason"] for line in proc.stdout.splitlines()],
+                         ["local", "review_replace"])
+
     def test_write_modes_and_existing_denials(self):
         with TemporaryDirectory() as folder:
             for args, code, decision, reason in (
