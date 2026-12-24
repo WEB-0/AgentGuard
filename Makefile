@@ -1,4 +1,5 @@
 PYTHON ?= python3
+VERSION ?= dev
 ROOT := .toolchain
 PROVER := $(ROOT)/src/rattle/bootstrap/macos/prove_macos.py
 PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle \
@@ -6,7 +7,7 @@ PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle \
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so
 
-.PHONY: test check-native example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
+.PHONY: test package check-native example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
 
@@ -53,6 +54,9 @@ verify: test build/matrix example negative
 	./build/matrix
 	$(PYTHON) -I tests/native_cli.py
 	$(PYTHON) -I tools/snapshot.py $(MAC) --check policy.json
+
+package: verify
+	$(PYTHON) -I tools/packages.py --version "$(VERSION)"
 
 full: verify
 	./build/matrix --full

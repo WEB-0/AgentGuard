@@ -1,0 +1,41 @@
+import hashlib
+import sys
+import unittest
+import zipfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.packages import FILES, package
+
+
+class Packages(unittest.TestCase):
+    def test_repeatable_allowlisted_archives(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for source in (*FILES["macos-arm64"], ".toolchain/cache", "build/unrelated"):
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(source.encode())
+            output = root / "out"
+            package(root, output, "dev")
+            manifest = (output / "SHA256SUMS").read_bytes()
+            package(root, output, "dev")
+            self.assertEqual((output / "SHA256SUMS").read_bytes(), manifest)
+            self.assertEqual(len(manifest.splitlines()), 2)
+            for line in manifest.decode().splitlines():
+                digest, name = line.split()
+                self.assertEqual(hashlib.sha256((output / name).read_bytes()).hexdigest(), digest)
+                with zipfile.ZipFile(output / name) as archive:
+                    names = [n.split("/", 1)[1] for n in archive.namelist()]
+                    self.assertNotIn(".toolchain/cache", names)
+                    self.assertNotIn("build/unrelated", names)
+                    self.assertIn("README.txt", names)
+                    self.assertEqual("build/libagentguard.dylib" in names, "macos-arm64" in name)
+            with self.assertRaises(ValueError):
+                package(root, output, "../bad")
+            (root / "LICENSE").unlink()
+            with self.assertRaises(ValueError):
+                package(root, output, "dev")
+            self.assertEqual((output / "SHA256SUMS").read_bytes(), manifest)
