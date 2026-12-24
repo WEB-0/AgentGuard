@@ -56,6 +56,17 @@ python3 agentguard.py --explain en send registered private 1
 # {"decision":"deny","reason":"private_send","explanation":"Private material cannot be sent, even to a registered recipient."}
 ```
 
+### Preview in Python
+
+```python
+from agentguard import check
+
+result = check("delete", "workspace", "private", 1)
+assert result.decision == "ask" and not result.allowed
+```
+
+Pass an integer from 1 to 255. Only an allow is truthy. Inspect `result.reason` for the stable code. Set `native=True` to require the compiled policy.
+
 ### Compare scenarios in one run
 
 ```sh

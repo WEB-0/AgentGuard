@@ -3,6 +3,7 @@
 import hashlib
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 TABLE = Path(__file__).with_name("policy.json")
@@ -153,6 +154,33 @@ class Evaluator:
         except (OSError, ImportError, AttributeError, IndexError, ValueError, RecursionError):
             self.failure = ("deny", "native_error" if self.native else "table_error")
             return self.failure
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    decision: str
+    reason: str
+
+    @property
+    def allowed(self) -> bool:
+        return self.decision == "allow"
+
+    def __bool__(self) -> bool:
+        return self.allowed
+
+
+def typed_request(action, target, label, count):
+    if (not all(type(field) is str for field in (action, target, label))
+            or type(count) is not int or not 1 <= count <= 255):
+        return []
+    return [action, target, label, str(count)]
+
+
+def check(action: str, target: str, label: str, count: int, *, native: bool = False) -> Decision:
+    """Evaluate one scenario. Only allow is truthy. Never execute the action."""
+    if type(native) is not bool:
+        return Decision("deny", "invalid_input")
+    return Decision(*Evaluator(native)(typed_request(action, target, label, count)))
 
 
 def preview(args, table=TABLE):

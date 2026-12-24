@@ -60,6 +60,10 @@ python3 agentguard.py --explain ko send registered private 1
 # {"decision":"deny","reason":"private_send","explanation":"등록된 수신자에게도 비공개 자료를 보낼 수 없습니다."}
 ```
 
+### Python에서 호출하기
+
+`from agentguard import check`로 가져온 뒤 `result = check("delete", "workspace", "private", 1)`처럼 건수를 정수로 넘기세요. 이 예에서 `result.decision`은 `ask`이고 `result.allowed`는 거짓입니다. `result.reason`은 사유 코드입니다. 컴파일된 정책을 쓰려면 `native=True`를 추가하세요.
+
 ### 여러 사례 한 번에 비교하기
 
 ```sh
