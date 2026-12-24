@@ -66,3 +66,18 @@ class VerifiedBuild(unittest.TestCase):
                 build(output, ["driver", "input.rt"])
                 self.assertFalse(workspaces[-1].exists())
             self.assertEqual(len(set(workspaces)), 2)
+
+    def test_runtime_check_requires_standalone_artifact(self):
+        from tools.check_native import check_library
+        with TemporaryDirectory() as folder:
+            lib = Path(folder) / "library.so"
+            with self.assertRaises(SystemExit):
+                check_library(lib)
+            lib.touch()
+            with self.assertRaises(SystemExit):
+                check_library(lib)
+            lib.write_bytes(b"test")
+            check_library(lib)
+            Path(f"{lib}.axioms").symlink_to("missing")
+            with self.assertRaises(SystemExit):
+                check_library(lib)
