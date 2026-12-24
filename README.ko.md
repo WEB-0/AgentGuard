@@ -74,6 +74,8 @@ python3 agentguard.py --batch --explain ko < examples/requests.txt
 
 빈 입력, 빈 줄, ASCII 이외 문자가 있는 줄, 줄바꿈을 포함해 4,096바이트를 초과하는 줄은 차단합니다. 한 작업을 여러 줄로 나눠 쓰면 서로 독립된 요청으로 처리됩니다. 같은 작업에 속한 항목은 입력 전에 건수를 합산하세요.
 
+[JSON Lines 예시](examples/requests.jsonl)는 `python3 agentguard.py --jsonl < examples/requests.jsonl`로 실행하세요. 줄마다 `action`, `target`, `label`, 정수 `count`만 받습니다. 키 중복, 추가 필드, 참·거짓, 문자열 건수는 차단합니다. 줄 길이 제한과 종료 코드는 같습니다.
+
 ### Rattle로 직접 판정하기
 
 Apple Silicon Mac에서 신뢰하는 소스의 `make prove`를 실행한 뒤 아래 두 명령을 비교해 보세요. `--native`는 로컬 빌드의 라이브러리를 불러옵니다. 로드에 실패하면 `native_error`로 차단합니다. 실제 파일은 만들거나 수정하지 않습니다.

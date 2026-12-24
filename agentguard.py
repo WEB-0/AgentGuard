@@ -9,7 +9,7 @@ from pathlib import Path
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
 USAGE = """usage: python3 agentguard.py [--native] [--explain en|ko] ACTION TARGET LABEL COUNT
-       python3 agentguard.py [--native] [--explain en|ko] --batch < requests.txt
+       python3 agentguard.py [--native] [--explain en|ko] (--batch | --jsonl) < requests.txt
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
   TARGET   workspace | registered | outside
@@ -191,7 +191,17 @@ def native_preview(args):
     return Evaluator(native=True)(args)
 
 
-def batch_requests(stream):
+def json_request(line):
+    try:
+        obj = json.loads(line.decode("ascii"), object_pairs_hook=unique_rows)
+        if type(obj) is dict and obj.keys() == {"action", "target", "label", "count"}:
+            return typed_request(obj["action"], obj["target"], obj["label"], obj["count"])
+    except (ValueError, RecursionError):
+        pass
+    return []
+
+
+def batch_requests(stream, *, jsonl=False):
     # Bound memory and discard the entire tail of an oversized line. It must
     # never become another request, even if the tail looks like valid input.
     limit = 4096
@@ -205,6 +215,8 @@ def batch_requests(stream):
             line = line[:-2] if line.endswith(b"\r\n") else line[:-1]
         if any(byte != 9 and not 32 <= byte <= 126 for byte in line):
             yield []
+        elif jsonl:
+            yield json_request(line)
         else:
             yield line.decode("ascii").split()
 
@@ -246,14 +258,14 @@ def main(args):
         print(USAGE, file=sys.stderr)
         return 64
     native = False
-    batch = False
+    batch = None
     language = None
     while args:
         if args[0] == "--native" and not native:
             native = True
             args = args[1:]
-        elif args[0] == "--batch" and not batch:
-            batch = True
+        elif args[0] in ("--batch", "--jsonl") and not batch:
+            batch = args[0]
             args = args[1:]
         elif (args[0] == "--explain" and language is None
               and len(args) >= 2 and args[1] in ("en", "ko")):
@@ -264,7 +276,7 @@ def main(args):
     evaluate = Evaluator(native)
     if batch and not args:
         status = None
-        for tokens in batch_requests(sys.stdin.buffer):
+        for tokens in batch_requests(sys.stdin.buffer, jsonl=batch == "--jsonl"):
             result = evaluate(tokens)
             sys.stdout.buffer.write(encode(result, language))
             sys.stdout.buffer.flush()
