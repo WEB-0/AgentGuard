@@ -6,9 +6,12 @@ PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle \
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so
 
-.PHONY: test example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
+.PHONY: test check-native example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
+
+check-native:
+	CC="$(CC)" $(PYTHON) -I tools/check_native.py
 
 bootstrap: check-toolchain
 

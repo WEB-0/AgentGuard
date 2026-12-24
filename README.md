@@ -162,6 +162,8 @@ Use Apple Silicon macOS 15+, Python 3.11+, Git, make and the Xcode Command Line 
 | `make full` | Also run the C harness over every possible four-byte request |
 | `make linux` | Cross-compile `build/libagentguard.so` for ARM64 Linux from macOS |
 
+To check an existing build on Apple Silicon or ARM64 Linux, place the trusted matching library under `build/` in the same source revision. Run `make check-native` with Python 3.11+ and a C17 compiler. This runs the boundary matrix, native CLI and table comparison without fetching Rattle or redoing the proof. Use a clean loader environment.
+
 After an intentional policy change, update the independent [test matrix](tests/matrix.c) and run `make snapshot` to regenerate the preview. Review the diff, refresh `TABLE_SHA256` in the script using `table_digest` on the regenerated JSON and repeat `make full`.
 
 Current source adds three checked functions to the original five. Tests cover 25,700 write-mode cases, every byte pair for count aggregation and oversized inputs. The negative suite also checks an incorrect denial reason and a silent overwrite. The four-byte exhaustive sweep applies to the original rule and decision functions.
