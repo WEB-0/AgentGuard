@@ -53,6 +53,7 @@ snapshot: $(MAC)
 verify: test build/matrix example negative
 	./build/matrix
 	$(PYTHON) -I tests/native_cli.py
+	$(PYTHON) -I tools/scenarios.py --native examples/scenarios.txt
 	$(PYTHON) -I tools/snapshot.py $(MAC) --check policy.json
 
 package-preview: test
