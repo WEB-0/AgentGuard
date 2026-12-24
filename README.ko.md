@@ -93,6 +93,8 @@ python3 agentguard.py --native replace workspace private 1
 # {"decision":"ask","reason":"review_replace"}
 ```
 
+Apple Silicon에서 `make example`을 실행하면 [문서 검토 예제](examples/review.c)를 C17과 C++17로 빌드합니다. 새 초안 작성, 원본 교체, 비공개 메모가 든 문서 전송 등의 판정을 실제 파일 변경 없이 볼 수 있습니다.
+
 ## 어디까지 확인했나요?
 
 - 판정 규칙은 [Rattle 소스](src/policy.rt)에 있습니다. Python 미리보기는 실제 라이브러리에서 추출한 [판정표](policy.json)를 읽습니다. 스크립트에 기록한 해시와 표의 내용이 다르면 차단합니다. 스크립트 자체는 신뢰할 수 있는 출처에서 받아야 합니다. 표를 만들 때 이름이 정의된 입력 조합 11,475개를 모두 실행합니다.

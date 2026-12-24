@@ -6,7 +6,7 @@ PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle \
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so
 
-.PHONY: test check-toolchain bootstrap prove verify full negative linux snapshot FORCE
+.PHONY: test example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
 
@@ -34,13 +34,19 @@ $(LINUX): src/policy.rt proofs/Lib.antt check-toolchain FORCE
 build/matrix: tests/matrix.c include/agentguard.h $(MAC)
 	$(CC) -O3 -std=c17 -Wall -Wextra -Werror -Iinclude $< $(MAC) -Wl,-rpath,@executable_path -o $@
 
+example: examples/review.c include/agentguard.h $(MAC)
+	$(CC) -std=c17 -Wall -Wextra -Werror -Iinclude $< $(MAC) -Wl,-rpath,@executable_path -o build/review-c
+	./build/review-c
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude -x c++ $< -x none $(MAC) -Wl,-rpath,@executable_path -o build/review-cpp
+	./build/review-cpp
+
 negative: $(MAC)
 	@$(PYTHON) -I tests/mutations.py $(PROVE)
 
 snapshot: $(MAC)
 	$(PYTHON) -I tools/snapshot.py $(MAC) --write policy.json
 
-verify: test build/matrix negative
+verify: test build/matrix example negative
 	./build/matrix
 	$(PYTHON) -I tests/native_cli.py
 	$(PYTHON) -I tools/snapshot.py $(MAC) --check policy.json
