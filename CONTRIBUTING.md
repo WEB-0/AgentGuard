@@ -44,6 +44,17 @@ Use fictional details. Leave out real names, files, logs and credentials. For a 
 
 Fork the repository, work on a branch and open a pull request against `WEB-0/AgentGuard` on `main`. Include the reason for the change and what you checked. Documentation and preview tests need no Rattle installation.
 
+## Comparing snapshots / 판정표 비교
+
+```sh
+git show HEAD:policy.json > build/before.json
+python3 -I tools/policy_diff.py build/before.json policy.json
+```
+
+Run after `make snapshot` and before committing. The report counts changed requests and newly allowed requests. A change to a 2–255 cell affects 254 counts. Exit codes are 0 for equivalent snapshots, 1 for differences and 2 for invalid input. Both inputs must use the v1 schema. The tool reads unpinned tables for comparison only.
+
+`make snapshot` 실행 후 커밋 전에 변경된 요청과 새로 허용되는 요청의 수를 비교하세요. 2~255건 구간 한 칸의 변화는 요청 254개에 해당합니다. 종료 코드는 동일하면 0, 차이가 있으면 1, 형식이 잘못되면 2입니다.
+
 ## Checks
 
 Python 3.11+ · Run from the repository root / 저장소 최상위 폴더에서 실행하세요.

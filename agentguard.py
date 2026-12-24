@@ -47,8 +47,8 @@ def table_digest(rows):
     return hashlib.sha256(canonical.encode("ascii")).hexdigest()
 
 
-def load_table(path):
-    # Only a complete v1 table can be used. No policy decisions live in the parser.
+def _read_rows(path):
+    # Parsing for offline comparison alone does not authorize use by the preview.
     with path.open("rb") as stream:
         raw = stream.read(16385)
     if len(raw) > 16384:
@@ -60,6 +60,11 @@ def load_table(path):
         if (not isinstance(row, list) or len(row) != 2
                 or any(not isinstance(cell, str) or cell not in ANSWERS for cell in row)):
             raise ValueError("invalid answer")
+    return rows
+
+
+def load_table(path):
+    rows = _read_rows(path)
     if table_digest(rows) != TABLE_SHA256:
         raise ValueError("unexpected policy contents")
     return rows
