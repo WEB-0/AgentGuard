@@ -164,6 +164,8 @@ After an intentional policy change, update the independent [test matrix](tests/m
 
 Current source adds three checked functions to the original five. Tests cover 25,700 write-mode cases, every byte pair for count aggregation and oversized inputs. The negative suite also checks an incorrect denial reason and a silent overwrite. The four-byte exhaustive sweep applies to the original rule and decision functions.
 
+Run `make negative` to check the current [fault cases](tests/mutations.py). Each changes one implementation site. The test requires rejection by the named contract, including for count overflow, missing parts and side effects in read-only sessions.
+
 ### What was checked in v0.1.0
 
 | Check | Result |

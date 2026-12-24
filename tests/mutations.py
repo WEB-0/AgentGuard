@@ -1,4 +1,5 @@
 """A syntactic error, crash, or missing prover must never count as a rejection."""
+import re
 import subprocess
 import sys
 import tempfile
@@ -6,6 +7,16 @@ from pathlib import Path
 
 # Each pair changes the implementation only, keeping its contracts intact.
 FAULTS = {
+    "oversized_allow": ("label > 255 || count > 255 {\n        return 0;",
+                        "label > 255 || count > 255 {\n        return 1;", "oversized"),
+    "revive_overflow": ("if total > 255 { 0 }", "if total > 255 { 1 }", "invalid_total"),
+    "unknown_as_private": ("right > 255 { return SECRET; }",
+                           "right > 255 { return PRIVATE; }", "protect_unknown"),
+    "ignore_wide_veto": ("right > 255 { return 0; }", "right > 255 { return 2; }", "wide_veto"),
+    "omit_second_count": ("agentguard_add_count(a_count, b_count)",
+                          "agentguard_add_count(a_count, 1)", "parts_allow"),
+    "inspect_write": ("if action != 1 { return 0; }",
+                      "if action != 1 { return 1; }", "inspect_only"),
     "silent_overwrite": ("agentguard_merge(decision, 2)", "decision", "no_silent_replace"),
     "wrong_audit_reason": ("        PRIVATE_SEND\n", "        BULK_REMOTE\n", "private_send_reason"),
     "mass_deletion": ("{ BULK_DELETE }", "{ LOCAL }", "no_bulk_delete"),
@@ -27,8 +38,9 @@ for name, (good, bad, obligation) in FAULTS.items():
         result = subprocess.run([*sys.argv[1:], "--work", temp, mutant, output],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, timeout=180)
+        # Early returns include a branch label between returns and clause.
         if (result.returncode != 1 or output.exists()
-                or f"goal returns-clause-{obligation}," not in result.stdout
+                or not re.search(rf"goal returns(?:-[a-zA-Z0-9_-]+)?-clause-{obligation},", result.stdout)
                 or "theorem failed with exit code 1" not in result.stdout):
             print(result.stdout)
             raise SystemExit(f"Expected contract rejection for {name}")
