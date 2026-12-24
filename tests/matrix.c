@@ -58,6 +58,17 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
+    const uint64_t oversized[] = {256, 257, 258, 65537, UINT32_MAX, UINT64_MAX};
+    for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i) {
+        uint64_t v = oversized[i];
+        if (agentguard_decide_checked(v, 1, 1, 1) != AG_DENY ||
+            agentguard_decide_checked(1, v, 1, 1) != AG_DENY ||
+            agentguard_decide_checked(1, 1, v, 1) != AG_DENY ||
+            agentguard_decide_checked(2, 1, 1, v) != AG_DENY) {
+            fprintf(stderr, "Wide input was accepted at %" PRIu64 "\n", v);
+            return 1;
+        }
+    }
     uint64_t cases = 0, totals[3] = {0};
     for (unsigned a = 0; a <= (full ? 255u : 6u); ++a)
     for (unsigned t = 0; t <= (full ? 255u : 4u); ++t)
@@ -66,6 +77,10 @@ int main(int argc, char **argv) {
         unsigned expected = a < 6 && t < 4 && l < 4 && n ? matrix[a][t][l][n > 1] : 0;
         unsigned rule = agentguard_rule(a, t, l, n);
         unsigned effect = agentguard_decide(a, t, l, n);
+        if (!full && agentguard_decide_checked(a, t, l, n) != effect) {
+            fprintf(stderr, "Wide input mismatch at (%u,%u,%u,%u)\n", a,t,l,n);
+            return 1;
+        }
         if (rule != expected || effect != effects[expected]) {
             fprintf(stderr, "Mismatch at (%u,%u,%u,%u), rule %u/%u, effect %u/%u\n",
                     a,t,l,n,rule,expected,effect,effects[expected]);

@@ -18,6 +18,7 @@ enum ag_rule {
 
 /* Validate wide inputs BEFORE converting to bytes. Count is 1 through 255.
    Only AG_ALLOW may proceed. AG_ASK suspends execution for external review. */
+uint8_t agentguard_decide_checked(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_rule(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_effect(uint8_t rule);
