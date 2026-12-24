@@ -35,14 +35,12 @@ negative: $(MAC)
 	@$(PYTHON) -I tests/mutations.py $(PROVE)
 
 snapshot: $(MAC)
-	$(PYTHON) -I tools/snapshot.py $(MAC) >build/policy.json
-	mv build/policy.json policy.json
+	$(PYTHON) -I tools/snapshot.py $(MAC) --write policy.json
 
 verify: test build/matrix negative
 	./build/matrix
 	$(PYTHON) -I tests/native_cli.py
-	$(PYTHON) -I tools/snapshot.py $(MAC) >build/check.json
-	diff -u policy.json build/check.json
+	$(PYTHON) -I tools/snapshot.py $(MAC) --check policy.json
 
 full: verify
 	./build/matrix --full
