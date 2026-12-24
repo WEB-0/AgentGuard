@@ -11,7 +11,8 @@ def build(destination, command):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
         candidate = Path(folder) / destination.name
-        subprocess.run([*command, candidate], check=True)
+        # The proof driver derives theorem names from the crate, not the target.
+        subprocess.run([*command, "--work", Path(folder) / "proofs", candidate], check=True)
         if (not candidate.is_file() or candidate.is_symlink() or not candidate.stat().st_size
                 or Path(f"{candidate}.axioms").exists()):
             raise SystemExit("Expected a fresh nonempty library without an axioms file")
