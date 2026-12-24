@@ -48,6 +48,12 @@ int main(int argc, char **argv) {
     }
     for (unsigned left = 0; left < 256; ++left)
     for (unsigned right = 0; right < 256; ++right) {
+        unsigned sum = left + right;
+        unsigned count = left && right && sum <= 255 ? sum : 0;
+        if (agentguard_add_count(left, right) != count) {
+            fprintf(stderr, "Count mismatch for %u and %u\n", left, right);
+            return 1;
+        }
         unsigned label = AG_SECRET, effect = AG_DENY;
         if (left >= AG_PUBLIC && left <= AG_SECRET && right >= AG_PUBLIC && right <= AG_SECRET)
             label = left > right ? left : right;
@@ -57,6 +63,14 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Composition mismatch for %u and %u\n", left, right);
             return 1;
         }
+    }
+    if (agentguard_add_count(UINT64_MAX, 2) != 0 ||
+        agentguard_add_count(1, UINT64_MAX) != 0 ||
+        agentguard_add_count(agentguard_add_count(254, 2), 1) != 0 ||
+        agentguard_decide(AG_DELETE, AG_WORKSPACE, AG_PUBLIC,
+                          agentguard_add_count(1, 1)) != AG_DENY) {
+        fprintf(stderr, "Batch aggregation did not preserve denial\n");
+        return 1;
     }
     const uint64_t oversized[] = {256, 257, 258, 65537, UINT32_MAX, UINT64_MAX};
     for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i) {
