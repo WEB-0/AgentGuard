@@ -16,7 +16,8 @@ def run_cli(*args):
 
 class Explanations(unittest.TestCase):
     def test_all_reasons_have_both_languages(self):
-        extra = {"table_error", "native_error", "review_replace", "read_only", "mixed_operation", "count_overflow"}
+        extra = {"table_error", "native_error", "review_replace", "read_only", "mixed_operation",
+                 "count_overflow", "incomplete_operation"}
         self.assertEqual(set(EXPLANATIONS), set(RULES) | extra)
         for en, ko in EXPLANATIONS.values():
             self.assertTrue(en.strip() and ko.strip() and en != ko)

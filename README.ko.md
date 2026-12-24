@@ -107,6 +107,8 @@ assert result.reason == "bulk_delete"
 
 `--batch`와 `--jsonl` 모두 지원합니다. 가장 엄격한 데이터 등급을 적용하고 입력이 끝나기 전에는 허용이나 승인 요청을 내보내지 않습니다. 잘못된 줄이 있거나, 작업 종류나 대상이 다르거나(`mixed_operation`), 총 255건을 넘으면(`count_overflow`) 전체를 차단합니다. `--summary`, `--stop-on-block`과 함께 쓸 수 없습니다.
 
+사전에 알고 있는 전체 건수가 3이면 `--aggregate --expect-total 3`이나 `check_parts(..., expected_total=3)`을 쓰세요. 2건과 1건을 담은 두 줄은 일치합니다. 합산 결과가 부족하거나 초과하면 `incomplete_operation`으로 차단합니다.
+
 두 수신자가 모두 `registered`여도 같은 사람인지는 알 수 없습니다. 실제 대상이 같은지, 빠진 묶음은 없는지 호스트에서 확인하세요.
 
 ### Rattle로 직접 판정하기

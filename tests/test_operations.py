@@ -112,3 +112,14 @@ class Operations(unittest.TestCase):
             lib.agentguard_add_count.return_value = 2
             del lib.agentguard_join_label_checked
             self.assertEqual(check_parts("read", "workspace", parts, native=True).reason, "native_error")
+
+    def test_host_total_is_item_count_and_must_match_exactly(self):
+        data = b"read workspace private 2\nread workspace public 1\n"
+        for n, expected in (("2", 1), ("3", 0), ("4", 1), ("03", 1), ("256", 1), ("0", 1)):
+            self.assertEqual(batch(data, "--aggregate", "--expect-total", n)[0], expected)
+        self.assertEqual(batch(data, "--expect-total", "3")[0], 1)
+        parts = [("private", 1)]
+        for n in (True, "1", 0, 256):
+            self.assertFalse(check_parts("read", "workspace", parts, expected_total=n))
+        self.assertEqual(check_parts("write", "workspace", parts, expected_total=2).reason,
+                         "incomplete_operation")
