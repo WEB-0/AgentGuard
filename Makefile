@@ -7,7 +7,7 @@ PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle \
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so
 
-.PHONY: test package check-native example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
+.PHONY: test check-packages package check-native example check-toolchain bootstrap prove verify full negative linux snapshot FORCE
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
 
@@ -57,6 +57,10 @@ verify: test build/matrix example negative
 
 package: verify
 	$(PYTHON) -I tools/packages.py --version "$(VERSION)"
+	$(PYTHON) -I tools/check_packages.py --version "$(VERSION)"
+
+check-packages:
+	$(PYTHON) -I tools/check_packages.py --version "$(VERSION)"
 
 full: verify
 	./build/matrix --full

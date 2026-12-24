@@ -39,3 +39,22 @@ class Packages(unittest.TestCase):
             with self.assertRaises(ValueError):
                 package(root, output, "dev")
             self.assertEqual((output / "SHA256SUMS").read_bytes(), manifest)
+
+    def test_validation_rejects_drift_before_running_any_code(self):
+        from tools.check_packages import unpack
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "out"
+            for source in FILES["macos-arm64"]:
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(source.encode())
+            package(root, output, "dev")
+            copies = unpack(root, output, root / "copies", "dev")
+            self.assertEqual((copies["preview"] / "agentguard.py").read_bytes(), b"agentguard.py")
+            (root / "agentguard.py").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "differs from local build"):
+                unpack(root, output, root / "drift", "dev")
+            (output / "SHA256SUMS").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "checksums"):
+                unpack(root, output, root / "bad", "dev")

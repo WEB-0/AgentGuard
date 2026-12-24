@@ -104,7 +104,7 @@ Apple Silicon에서 `make example`을 실행하면 [문서 검토 예제](exampl
 
 ARM64 Linux에서 교차 컴파일한 파일을 검사하려면 같은 소스 버전에 신뢰할 수 있는 `build/libagentguard.so`를 놓고 `make check-native`를 실행하세요. Python 3.11 이상과 C17 컴파일러로 경계값, CLI, 판정표를 확인합니다. Rattle 증명은 다시 실행하지 않습니다.
 
-Apple Silicon에서 `make package`를 실행하면 검증을 거쳐 `build/packages/`에 미리보기와 macOS용 ZIP 파일, `SHA256SUMS`를 만듭니다. GitHub에 게시하지 않습니다.
+Apple Silicon에서 `make package`를 실행하면 검증을 거쳐 `build/packages/`에 미리보기와 macOS용 ZIP 파일, `SHA256SUMS`를 만듭니다. 압축을 풀어 CLI와 C 예제도 실행합니다. 재빌드 전에 같은 버전으로 `make check-packages`를 실행하면 배포 파일만 다시 검사합니다. GitHub에 게시하지 않습니다.
 
 두 묶음이 같은 대상에 대한 한 작업이면 `agentguard_decide_parts`로 건수를 합산하고 더 엄격한 등급을 적용할 수 있습니다. 예를 들어 한 건씩 두 묶음을 지우면 일괄 삭제로 차단됩니다. 두 묶음의 작업 종류나 대상이 다르면 이 함수를 사용하지 마세요.
 
