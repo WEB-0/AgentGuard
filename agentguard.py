@@ -13,7 +13,7 @@ TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
 USAGE = """usage: python3 agentguard.py [OPTIONS] ACTION TARGET LABEL COUNT
        python3 agentguard.py [OPTIONS] (--batch | --jsonl) [--aggregate [--expect-total N] | --summary | --stop-on-block]
-  OPTIONS  --native   --read-only   --explain en|ko (except with --summary)
+  OPTIONS  --native   --read-only   --require-write-mode   --explain en|ko (except with --summary)
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
   TARGET   workspace | registered | outside
@@ -196,7 +196,8 @@ class Native:
 class Evaluator:
     """Reuse the same policy for a sequence of independent, hypothetical calls."""
 
-    def __init__(self, native=False, table=TABLE, *, read_only=False):
+    def __init__(self, native=False, table=TABLE, *, read_only=False, require_write_mode=False):
+        self._require_write_mode = require_write_mode
         self._native = native
         self._read_only = read_only
         self._table = table
@@ -210,6 +211,10 @@ class Evaluator:
     @property
     def read_only(self):
         return self._read_only
+
+    @property
+    def require_write_mode(self):
+        return self._require_write_mode
 
     @property
     def table(self):
@@ -257,7 +262,7 @@ class Evaluator:
 
     def operation(self, records, *, expected_total=None):
         """Return one verdict. A valid prefix is never enough to authorize a call."""
-        if type(self.native) is not bool or type(self.read_only) is not bool:
+        if any(type(flag) is not bool for flag in (self.native, self.read_only, self.require_write_mode)):
             return "deny", "invalid_input"
         if expected_total is not None and (type(expected_total) is not int or not 1 <= expected_total <= 255):
             return "deny", "invalid_input"
@@ -288,9 +293,14 @@ class Evaluator:
             if expected_total is not None and combined[3] != expected_total:
                 return "deny", "incomplete_operation"
             if self.native:
-                return self.backend.decide(combined, read_only=self.read_only)
-            result = lookup(combined, self.backend)
-            return inspection_result(combined[0], result) if self.read_only else result
+                result = self.backend.decide(combined, read_only=self.read_only)
+            else:
+                result = lookup(combined, self.backend)
+                if self.read_only:
+                    result = inspection_result(combined[0], result)
+            if self.require_write_mode and combined[0] == "write" and result[0] != "deny":
+                return "deny", "write_mode_required"
+            return result
         except (OSError, ImportError, AttributeError, IndexError, ValueError, RecursionError):
             self._failure = ("deny", "native_error" if self.native else "table_error")
             return self.failure
@@ -317,15 +327,17 @@ def typed_request(action, target, label, count):
 
 
 def check(action: str, target: str, label: str, count: int, *,
-          native: bool = False, read_only: bool = False) -> Decision:
+          native: bool = False, read_only: bool = False, require_write_mode: bool = False) -> Decision:
     """Evaluate one scenario. Only allow is truthy. Never execute the action."""
-    return Evaluator(native, read_only=read_only).check(action, target, label, count)
+    session = Evaluator(native, read_only=read_only, require_write_mode=require_write_mode)
+    return session.check(action, target, label, count)
 
 
 def check_parts(action: str, target: str, parts: list[tuple[str, int]] | tuple[tuple[str, int], ...],
-                *, expected_total: int | None = None, native: bool = False, read_only: bool = False) -> Decision:
+                *, expected_total: int | None = None, native: bool = False, read_only: bool = False,
+                require_write_mode: bool = False) -> Decision:
     """Check one operation from a nonempty sequence of (label, count) pairs."""
-    evaluate = Evaluator(native, read_only=read_only)
+    evaluate = Evaluator(native, read_only=read_only, require_write_mode=require_write_mode)
     return evaluate.check_parts(action, target, parts, expected_total=expected_total)
 
 
@@ -385,6 +397,8 @@ EXPLANATIONS = {
                     "보내기 전에 공개할 내용과 수신자를 확인하고 승인하세요."),
     "review_payment": ("Check the payee and amount before approval.", "결제처와 금액을 확인하고 승인하세요."),
     "review_replace": ("Review the original before replacing it.", "덮어쓰기 전에 원본을 확인하고 승인하세요."),
+    "write_mode_required": ("Specify create or replace using the native backend.",
+                            "네이티브 모드에서 새 파일 생성 또는 원본 교체를 지정하세요."),
     "read_only": ("This session permits reads only.", "이 세션에서는 읽기만 허용됩니다."),
     "mixed_operation": ("All parts must have the same action and target.",
                         "한 작업으로 묶으려면 작업 종류와 대상이 모두 같아야 합니다."),
@@ -424,7 +438,7 @@ def main(args):
     mode = None
     language = None
     while args:
-        if args[0] in ("--native", "--read-only") and args[0] not in flags:
+        if args[0] in ("--native", "--read-only", "--require-write-mode") and args[0] not in flags:
             flags.add(args[0])
         elif args[0] in ("--summary", "--stop-on-block", "--aggregate") and not mode:
             mode = args[0]
@@ -444,7 +458,8 @@ def main(args):
         else:
             break
         args = args[1:]
-    evaluate = Evaluator("--native" in flags, read_only="--read-only" in flags)
+    evaluate = Evaluator("--native" in flags, read_only="--read-only" in flags,
+                         require_write_mode="--require-write-mode" in flags)
     if expected_total is not None and mode != "--aggregate":
         sys.stdout.buffer.write(encode(("deny", "invalid_input"), language))
         return EXIT["deny"]

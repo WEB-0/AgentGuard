@@ -123,3 +123,13 @@ class Operations(unittest.TestCase):
             self.assertFalse(check_parts("read", "workspace", parts, expected_total=n))
         self.assertEqual(check_parts("write", "workspace", parts, expected_total=2).reason,
                          "incomplete_operation")
+
+    def test_ambiguous_writes_can_be_disabled_by_the_host(self):
+        self.assertTrue(check("write", "workspace", "private", 1))
+        for n in (1, 2):
+            result = check("write", "workspace", "private", n, require_write_mode=True)
+            self.assertEqual(result, Decision("deny", "write_mode_required"))
+        self.assertFalse(check_parts("write", "workspace", [("public", 1)], require_write_mode=True))
+        self.assertEqual(batch(b"write workspace public 1\n", "--require-write-mode")[0], 1)
+        self.assertTrue(check("read", "workspace", "private", 1, require_write_mode=True))
+        self.assertFalse(check("read", "workspace", "private", 1, require_write_mode=1))

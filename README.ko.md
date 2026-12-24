@@ -153,6 +153,8 @@ C에서 `agentguard_payment`에 금액과 한도를 같은 통화의 최소 단�
 
 ## 사용할 때 주의할 점
 
+일반 `write` 요청으로 원본이 덮어써지는 것을 막으려면 `--require-write-mode` 또는 `require_write_mode=True`를 사용하세요. 호스트가 실제 작업을 확인하고 네이티브 모드에서 `create`나 `replace`를 지정해야 합니다.
+
 원본을 보호하려면 [새 쓰기 함수](README.md#protecting-originals)를 사용하세요. `AG_CREATE_ONLY`는 파일이 이미 있으면 쓰기가 실패하도록 보장할 수 있을 때만 쓰세요. `AG_REPLACE`는 덮어쓰기에 승인을 요구하며, 차단 대상은 그대로 차단합니다. 작업 방식이 불명확하면 차단합니다. 추가된 함수는 v0.1.0 배포 파일에 없으므로 최신 소스에서 빌드하세요.
 
 64비트 부호 없는 정수를 받을 때는 `agentguard_decide_checked`를 사용하세요. 255를 넘는 값은 바이트로 변환하기 전에 차단하므로 257건이 1건으로 잘리지 않습니다.
