@@ -67,6 +67,8 @@ assert result.decision == "ask" and not result.allowed
 
 Pass an integer from 1 to 255. Only an allow is truthy. Inspect `result.reason` for the stable code. Set `native=True` to require the compiled policy.
 
+For repeated calls, create `session = agentguard.Evaluator(native=True, read_only=True)` once and use `session.check(...)` or `session.check_parts(...)`. Each returns a `Decision`. A session reuses its backend and remembers load failures. Create a new one after changing the policy or recovering from a failed load. The lower-level callable interface returns a tuple, so never use its truth value to authorize work.
+
 ### Inspect without changing anything
 
 Use `--read-only` or `check(..., read_only=True)` to restrict a session to public or private workspace reads. Actions that normally ask for approval or allow a change now return `deny / read_only`. Existing denials keep their specific reason. The host must enforce read-only permissions too.
