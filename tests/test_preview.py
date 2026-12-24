@@ -71,3 +71,10 @@ class PortablePreview(unittest.TestCase):
         for args in (None, "read", [None, "workspace", "private", "1"],
                      ["read", "workspace", "public", 1], ["pay", "outside", "public", True]):
             self.assertEqual(preview(args), ("deny", "invalid_input"))
+
+    def test_native_mode_never_silently_falls_back(self):
+        from unittest.mock import patch
+        from agentguard import native_preview
+        with patch("agentguard.native_path", side_effect=OSError):
+            self.assertEqual(native_preview("read workspace public 1".split()), ("deny", "native_error"))
+        self.assertEqual(preview("replace workspace public 1".split()), ("deny", "invalid_input"))

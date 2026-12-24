@@ -53,6 +53,17 @@ python3 agentguard.py send registered private 1
 
 `ask`가 나오면 검토가 끝날 때까지 실행을 멈춰야 합니다. CLI 종료 코드는 허용 0, 차단 1, 승인 필요 2입니다. C 함수의 반환값은 허용 1, 차단 0, 승인 필요 2입니다.
 
+### Rattle로 직접 판정하기
+
+Apple Silicon Mac에서 신뢰하는 소스의 `make prove`를 실행한 뒤 아래 두 명령을 비교해 보세요. `--native`는 로컬 빌드의 라이브러리를 불러옵니다. 로드에 실패하면 `native_error`로 차단합니다. 실제 파일은 만들거나 수정하지 않습니다.
+
+```sh
+python3 agentguard.py --native create workspace private 1
+# {"decision":"allow","reason":"local"}
+python3 agentguard.py --native replace workspace private 1
+# {"decision":"ask","reason":"review_replace"}
+```
+
 ## 어디까지 확인했나요?
 
 - 판정 규칙은 [Rattle 소스](src/policy.rt)에 있습니다. Python 미리보기는 실제 라이브러리에서 추출한 [판정표](policy.json)를 읽습니다. 표를 만들 때 이름이 정의된 입력 조합 11,475개를 모두 실행합니다.
