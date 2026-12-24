@@ -87,6 +87,8 @@ python3 agentguard.py --batch --explain ko < examples/requests.txt
 
 [JSON Lines 예시](examples/requests.jsonl)는 `python3 agentguard.py --jsonl < examples/requests.jsonl`로 실행하세요. 줄마다 `action`, `target`, `label`, 정수 `count`만 받습니다. 키 중복, 추가 필드, 참·거짓, 문자열 건수는 차단합니다. 줄 길이 제한과 종료 코드는 같습니다.
 
+Python에서 JSON 한 건을 받을 때는 딕셔너리로 변환하기 전에 원본 바이트를 `agentguard.Evaluator().check_json(data)`에 넘기세요. 중복 키가 사라지기 전에 검사할 수 있습니다. 4,096바이트 제한도 동일합니다.
+
 두 형식 모두 `--summary`를 붙이면 전체 건수와 판정별·사유별 건수만 출력합니다. 종료 코드는 그대로입니다. 빈 입력이면 0건과 `invalid_input` 오류를 표시하고 코드 1로 종료합니다. `--explain`과 함께 쓸 수 없습니다.
 
 승인이 필요할 때 멈추려면 `--batch`나 `--jsonl`에 `--stop-on-block`을 추가하세요. 처음으로 승인 필요(종료 코드 2) 또는 차단(1)이 나온 줄까지 출력하고 이후 줄은 검사하지 않습니다. `--summary`와 함께 쓸 수 없습니다.

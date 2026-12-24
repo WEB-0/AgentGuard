@@ -205,6 +205,13 @@ class Evaluator:
     def check(self, action: str, target: str, label: str, count: int) -> "Decision":
         return Decision(*self(typed_request(action, target, label, count)))
 
+    def check_json(self, data: bytes) -> "Decision":
+        """Validate one serialized JSONL record before any duplicate keys can be lost."""
+        from io import BytesIO
+        if type(data) is not bytes or len(data) > 4096 or b"\n" in data[:-1]:
+            return Decision("deny", "invalid_input")
+        return Decision(*self.operation(batch_requests(BytesIO(data), jsonl=True)))
+
     def check_parts(self, action: str, target: str, parts: list[tuple[str, int]] | tuple[tuple[str, int], ...],
                     *, expected_total: int | None = None) -> "Decision":
         if type(parts) not in (list, tuple):

@@ -90,6 +90,8 @@ Blank, non-ASCII and oversized lines (over 4,096 bytes including the newline) ea
 
 For [JSON Lines](examples/requests.jsonl), run `python3 agentguard.py --jsonl < examples/requests.jsonl`. Each line must contain exactly `action`, `target`, `label` and an integer `count`. Extra fields, duplicate keys, booleans and quoted counts are rejected. The same line limits and exit codes apply.
 
+In a Python service, pass one raw record to `agentguard.Evaluator().check_json(data)` as bytes. Validate before converting JSON to a dictionary so duplicate fields are still visible. The same 4,096-byte limit applies. The host remains responsible for deriving the actual classifications.
+
 Add `--summary` to either input format for one report with `total`, `decisions` and `reasons`. It keeps counts only and uses the same exit codes. Empty input yields zero counts, an `invalid_input` error and exit 1. Omit `--explain` in this mode.
 
 For a pipeline that must pause on review, add `--stop-on-block` to `--batch` or `--jsonl`. Output ends with the first ask (exit 2) or denial (exit 1). Later lines are unevaluated. This option cannot be combined with `--summary`.
