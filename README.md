@@ -129,6 +129,10 @@ uint8_t decision = agentguard_decide(AG_SEND, AG_REGISTERED, label, 1);
 - For parts of **one operation**, fold their sizes with `agentguard_add_count`, starting with the first nonempty part. Two one-item deletes count as two, so the request is denied. Zero and sums over 255 return zero, which stays invalid on subsequent additions. Stop on zero. The host must identify related calls.
 - Derive scope from the actual resolved resource, including symlinks and redirects. Bind review to the exact operation, recipient, amount and payload. Recheck on changes. The model cannot supply an approval flag.
 
+#### Read-only sessions
+
+In an inspection session, pass the actual requested action to `agentguard_read_only(action, target, label, count)`. It allows public and private workspace reads of 1–255 items. All other requests are denied, including writes that the base policy permits. Enforce read-only permissions in the host as well.
+
 #### Protecting originals
 
 For writes, the optional `agentguard_write` entry point can distinguish creation from replacement. Build from the current source for this and the other new helpers. The v0.1.0 binary predates them.

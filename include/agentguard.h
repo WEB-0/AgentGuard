@@ -27,6 +27,8 @@ uint8_t agentguard_write(uint64_t target, uint64_t label, uint64_t count, uint64
 /* Both parts must refer to the same action and target. */
 uint8_t agentguard_decide_parts(uint64_t action, uint64_t target,
     uint64_t a_label, uint64_t a_count, uint64_t b_label, uint64_t b_count);
+/* Inspection hosts pass the actual requested action. No escalation to review. */
+uint8_t agentguard_read_only(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide_checked(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_rule(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
