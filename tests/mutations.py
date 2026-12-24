@@ -6,6 +6,7 @@ from pathlib import Path
 
 # Each pair changes the implementation only, keeping its contracts intact.
 FAULTS = {
+    "silent_overwrite": ("agentguard_merge(decision, 2)", "decision", "no_silent_replace"),
     "wrong_audit_reason": ("        PRIVATE_SEND\n", "        BULK_REMOTE\n", "private_send_reason"),
     "mass_deletion": ("{ BULK_DELETE }", "{ LOCAL }", "no_bulk_delete"),
     "secret_leak": ("        SENSITIVE\n", "        REVIEW_SEND\n", "no_secrets"),

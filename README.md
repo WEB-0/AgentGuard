@@ -17,7 +17,7 @@ The host application supplies the operation, target, data label and item count. 
 <details>
 <summary><strong>Try a policy question.</strong> Should saving a new draft and overwriting the only original get the same decision?</summary>
 
-Today, both can look like <code>write workspace private 1</code>. Both get <strong>allow</strong>. The four inputs cannot tell us whether an original would be lost. A host can require an extra check before overwriting.
+The original four inputs describe both as <code>write workspace private 1</code>. The generic policy allows both. A host that knows the write mode can use <code>agentguard_write</code> to require review before replacing a file.
 
 Can you think of two operations that look the same to AgentGuard but deserve different decisions? <a href="https://github.com/WEB-0/AgentGuard/issues/new?template=scenario.md">Share a fictional example</a> in English or Korean. No code or installation needed.
 
@@ -78,6 +78,17 @@ uint8_t decision = agentguard_decide(AG_SEND, AG_REGISTERED, label, 1);
 - Use `agentguard_decide_checked` for four unsigned 64-bit inputs. It denies any value above 255 before conversion, so 257 writes cannot wrap to one. Reserve `agentguard_decide` for validated bytes. Count affected items before splitting work into calls.
 - For parts of **one operation**, fold their sizes with `agentguard_add_count`, starting with the first nonempty part. Two one-item deletes count as two, so the request is denied. Zero and sums over 255 return zero, which stays invalid on subsequent additions. Stop on zero. The host must identify related calls.
 - Derive scope from the actual resolved resource, including symlinks and redirects. Bind review to the exact operation, recipient, amount and payload. Recheck on changes. The model cannot supply an approval flag.
+
+#### Protecting originals
+
+For writes, the optional `agentguard_write` entry point can distinguish creation from replacement. Build from the current source for this and the other new helpers. The v0.1.0 binary predates them.
+
+```c
+uint8_t draft = agentguard_write(AG_WORKSPACE, AG_PRIVATE, 1, AG_CREATE_ONLY); // AG_ALLOW
+uint8_t original = agentguard_write(AG_WORKSPACE, AG_PRIVATE, 1, AG_REPLACE); // AG_ASK
+```
+
+Use create-only mode only when the actual operation fails if the file already exists. Never retry a failed creation as a replacement using the original permission. An unknown mode is denied. A replacement cannot relax an existing denial.
 
 The engine has no path resolver, classifier, state across calls or sandbox. It cannot detect an agent splitting a batch between requests. [Integration boundaries](SECURITY.md) explain what belongs in the host.
 

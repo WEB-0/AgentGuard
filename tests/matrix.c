@@ -72,10 +72,25 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Batch aggregation did not preserve denial\n");
         return 1;
     }
+    // The stricter write API may only add restrictions to a normal write.
+    for (unsigned t = 0; t <= 4; ++t)
+    for (unsigned l = 0; l <= 4; ++l)
+    for (unsigned n = 0; n <= 256; ++n)
+    for (unsigned mode = 0; mode <= 3; ++mode) {
+        unsigned base = agentguard_decide_checked(AG_WRITE, t, l, n);
+        unsigned expected = AG_DENY;
+        if (mode == AG_CREATE_ONLY) expected = base;
+        if (mode == AG_REPLACE && base != AG_DENY) expected = AG_ASK;
+        if (agentguard_write(t, l, n, mode) != expected) {
+            fprintf(stderr, "Write mismatch at (%u,%u,%u,%u)\n", t,l,n,mode);
+            return 1;
+        }
+    }
     const uint64_t oversized[] = {256, 257, 258, 65537, UINT32_MAX, UINT64_MAX};
     for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i) {
         uint64_t v = oversized[i];
-        if (agentguard_decide_checked(v, 1, 1, 1) != AG_DENY ||
+        if (agentguard_write(1, 1, 1, v) != AG_DENY ||
+            agentguard_decide_checked(v, 1, 1, 1) != AG_DENY ||
             agentguard_decide_checked(1, v, 1, 1) != AG_DENY ||
             agentguard_decide_checked(1, 1, v, 1) != AG_DENY ||
             agentguard_decide_checked(2, 1, 1, v) != AG_DENY) {
