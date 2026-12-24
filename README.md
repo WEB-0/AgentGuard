@@ -172,6 +172,10 @@ uint8_t decision = agentguard_decide(AG_SEND, AG_REGISTERED, label, 1);
 
 In an inspection session, pass the actual requested action to `agentguard_read_only(action, target, label, count)`. It allows public and private workspace reads of 1–255 items. All other requests are denied, including writes that the base policy permits. Enforce read-only permissions in the host as well.
 
+#### Payment limits
+
+`agentguard_payment(AG_REGISTERED, AG_PRIVATE, 1, 1250, 1000)` denies a request above the host's limit. An amount of 1000 would still require review. Reject negative or unrepresentable values before converting to unsigned integers. Use the same currency and integer minor units. The host tracks cumulative spend and binds approval to the payee and amount. This optional C API leaves the generic `pay` policy unchanged.
+
 #### Protecting originals
 
 For writes, the optional `agentguard_write` entry point can distinguish creation from replacement. Build from the current source for this and the other new helpers. The v0.1.0 binary predates them.
