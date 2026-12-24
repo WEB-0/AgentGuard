@@ -375,3 +375,20 @@ pub extern "C" fn agentguard_payment(target: u64, label: u64, count: u64, amount
     if amount == 0 || amount > limit { return 0; }
     agentguard_decide_checked(5, target, label, count)
 }
+
+// A move removes the source as well as writing the destination. The host
+// must bind both resolved endpoints and the write mode to the same review.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_move(source: u64, destination: u64, label: u64,
+                                 count: u64, mode: u64) -> u8
+    ensures move_requires_review { (result ≡ 0) ⊎ (result ≡ 2) }
+    ensures move_scope {
+        (result ≡ 2) ↔ ((source ≡ 1) × (destination ≡ 1) × (1 ≤ label) × (label ≤ 2)
+            × (count ≡ 1) × ((mode ≡ 1) ⊎ (mode ≡ 2)))
+    }
+{
+    let read = agentguard_decide_checked(1, source, label, count);
+    let remove = agentguard_decide_checked(3, source, label, count);
+    let write = agentguard_write(destination, label, count, mode);
+    agentguard_merge(agentguard_merge(read, remove), write)
+}

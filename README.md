@@ -178,6 +178,10 @@ uint8_t decision = agentguard_decide(AG_SEND, AG_REGISTERED, label, 1);
 
 In an inspection session, pass the actual requested action to `agentguard_read_only(action, target, label, count)`. It allows public and private workspace reads of 1–255 items. All other requests are denied, including writes that the base policy permits. Enforce read-only permissions in the host as well.
 
+#### Moving files
+
+A move also deletes its source. Use `agentguard_move(AG_WORKSPACE, AG_WORKSPACE, AG_PRIVATE, 1, AG_CREATE_ONLY)` to review all effects together. A single eligible move returns `AG_ASK`. Bulk moves, secret data, unknown modes and either endpoint outside the authorized workspace return `AG_DENY`. Bind both resolved paths and the exact write mode to the same approval. The host must enforce those conditions and handle partial failures.
+
 #### Payment limits
 
 `agentguard_payment(AG_REGISTERED, AG_PRIVATE, 1, 1250, 1000)` denies a request above the host's limit. An amount of 1000 would still require review. Reject negative or unrepresentable values before converting to unsigned integers. Use the same currency and integer minor units. The host tracks cumulative spend and binds approval to the payee and amount. This optional C API leaves the generic `pay` policy unchanged.
