@@ -1,8 +1,29 @@
 # AgentGuard
 
-**AI 에이전트가 지금 이 작업을 실행해도 될까?** 파일 하나를 지우겠다면 사람에게 먼저 묻고, 여러 개를 한꺼번에 지우겠다면 차단합니다. AgentGuard는 이런 규칙을 [Rattle](src/policy.rt)로 작성하고 AnTT로 검증하는 실험용 정책 엔진입니다.
+**AI가 어디까지 알아서 해도 될까요?** AgentGuard는 AI가 파일을 고치거나 메시지를 보내기 전에 그 작업을 허용할지, 사람의 승인을 받을지, 차단할지 판정하는 도구입니다.
 
-[English](README.md) · [검증 조건과 구현](src/policy.rt) · [C 연동](include/agentguard.h) · [검증 방법](README.md#verification)
+[English](README.md) · [사례 제안하기](https://github.com/WEB-0/AgentGuard/issues/new?template=scenario.md) · [참여 안내](CONTRIBUTING.md#한국어) · [Rattle 코드](src/policy.rt) · [C 연동](include/agentguard.h) · [검증 방법](README.md#verification)
+
+AI에게 학교 행사 안내문을 학부모에게 보내 달라고 했다고 가정해 보세요. 초안 끝에 교사용 비공개 메모가 붙어 있다면, 같은 수신자에게 그대로 보내도 될까요?
+
+| AI가 하려는 일 | 현재 판정 | 이유 |
+| --- | --- | --- |
+| 허가된 폴더에서 초안 읽기 | **허용** | 폴더 안의 비공개 자료는 읽을 수 있습니다. |
+| 등록된 수신자에게 공개 안내문 한 건 보내기 | **승인 필요** | 외부로 보내기 전에 사람이 내용을 확인합니다. |
+| 같은 수신자에게 비공개 메모가 섞인 안내문 보내기 | **차단** | 메모가 포함된 문서 전체를 비공개로 취급합니다. |
+
+연동 프로그램은 작업 종류, 대상, 데이터 등급, 전체 건수를 알려 줍니다. [Rattle로 작성한 코드](src/policy.rt)가 정해진 규칙을 지키는지는 검증 도구 AnTT로 확인합니다. **어떤 규칙이 적절한지는 사람이 함께 결정합니다.** [사례 제안, 테스트 추가, 문서 개선](CONTRIBUTING.md#한국어)으로 참여해 주세요.
+
+<details>
+<summary><strong>직접 판단해 보세요.</strong> 새 초안을 저장할 때와 하나뿐인 원본을 덮어쓸 때, 같은 권한을 줘도 될까요?</summary>
+
+현재 두 작업은 모두 <code>write workspace private 1</code>로 표현할 수 있어 둘 다 <strong>허용</strong>됩니다. 네 가지 입력만으로는 원본이 사라지는지 알 수 없습니다. 연동하는 프로그램에서 덮어쓰기 전 확인 절차를 추가할 수 있습니다.
+
+이처럼 같은 판정이 나오지만 다르게 처리하고 싶은 상황이 있다면 <a href="https://github.com/WEB-0/AgentGuard/issues/new?template=scenario.md">가상의 사례를 제안해 주세요</a>. 설치나 코딩 없이 한국어로 참여할 수 있습니다.
+
+</details>
+
+> 이 프로젝트는 실험용입니다. 연동하는 프로그램이 실제 파일과 데이터 등급을 확인하고 판정에 따라 작업을 멈춰야 합니다. AgentGuard가 문서 내용을 직접 읽거나 전송을 막지는 않습니다.
 
 ## 바로 써 보기
 
@@ -11,21 +32,22 @@ Python 3.11 이상이면 별도 패키지 없이 실행할 수 있습니다.
 ```sh
 git clone https://github.com/WEB-0/AgentGuard.git
 cd AgentGuard
-python3 agentguard.py delete workspace private 1
-# {"decision":"ask","reason":"review_delete"}
+python3 agentguard.py send registered public 1
+# {"decision":"ask","reason":"review_send"}
 
-python3 agentguard.py delete workspace private 2
-# {"decision":"deny","reason":"bulk_delete"}
+python3 agentguard.py send registered private 1
+# {"decision":"deny","reason":"private_send"}
 ```
 
-마지막 숫자만 바꿔도 판정이 달라집니다. 입력 순서는 작업 종류, 대상, 데이터 등급, 전체 건수입니다. 실제 파일명이나 비밀값을 입력할 필요가 없습니다.
+데이터 등급을 `public`에서 `private`로 바꿨을 때 판정이 어떻게 달라지는지 확인해 보세요. 입력 순서는 작업 종류, 대상, 데이터 등급, 전체 건수입니다. 실제 파일명이나 비밀값을 입력할 필요가 없습니다.
 
 | 입력 예시 | 판정 | 이유 |
 | --- | --- | --- |
 | `read workspace private 1` | 허용 | 허가된 작업 폴더 안에서 읽기 |
 | `write workspace public 3` | 승인 필요 | 여러 파일을 한꺼번에 수정 |
 | `read outside public 1` | 차단 | 작업 범위를 벗어난 파일 |
-| `send registered public 1` | 승인 필요 | 등록된 수신자에게 공개 자료 전송 |
+| `delete workspace private 1` | 승인 필요 | 파일 하나 삭제 |
+| `delete workspace private 2` | 차단 | 여러 파일을 한꺼번에 삭제 |
 | `send registered secret 1` | 차단 | 비밀 데이터 전송 |
 | `pay registered private 1` | 승인 필요 | 등록된 결제처에 단건 결제 요청 |
 
