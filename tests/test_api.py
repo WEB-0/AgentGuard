@@ -49,3 +49,14 @@ class TypedPreview(unittest.TestCase):
             self.assertFalse(session.check("read", "workspace", "public", 1))
             self.assertEqual(session.check_parts("read", "workspace", [("public", 1)]).reason, "table_error")
             load.assert_called_once()
+
+    def test_serialized_request_keeps_jsonl_guards(self):
+        from agentguard import Evaluator
+        session = Evaluator(read_only=True)
+        row = b'{"action":"read","target":"workspace","label":"private","count":1}'
+        self.assertTrue(session.check_json(row + b"\r\n"))
+        self.assertTrue(session.check_json(row.rjust(4096)))
+        self.assertEqual(session.check_json(row.replace(b"read", b"write")).reason, "read_only")
+        for bad in (row.decode(), {}, b"", row + b"\n" + row, row + b"\n\n", row.rjust(4097),
+                    row[:-1] + b',"\\u0063ount":1}', row.replace(b"1", b"true"), row + b"\xff"):
+            self.assertEqual(session.check_json(bad).reason, "invalid_input")
