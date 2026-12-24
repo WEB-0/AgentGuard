@@ -1,0 +1,12 @@
+read workspace private 255 allow local
+write workspace public 1 allow local
+write workspace public 2 ask review_writes
+delete workspace private 1 ask review_delete
+delete workspace private 2 deny bulk_delete
+send registered public 1 ask review_send
+send registered private 1 deny private_send
+send registered public 2 deny bulk_remote
+pay registered private 1 ask review_payment
+pay registered private 2 deny bulk_remote
+read outside public 1 deny scope
+read outside secret 1 deny secret_data

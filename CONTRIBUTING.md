@@ -44,6 +44,21 @@ Use fictional details. Leave out real names, files, logs and credentials. For a 
 
 Fork the repository, work on a branch and open a pull request against `WEB-0/AgentGuard` on `main`. Include the reason for the change and what you checked. Documentation and preview tests need no Rattle installation.
 
+## Testing a scenario / 판정 사례 확인
+
+Copy [the sample cases](examples/scenarios.txt). Each line contains the action, target, label, count, expected decision and expected reason. Use fictional v1 cases. Add a pair that differs in one field and explain which decision you would change in your proposal.
+
+[예시 파일](examples/scenarios.txt)을 복사해 작업 종류, 대상, 자료 등급, 건수, 예상 판정, 예상 사유 순으로 적으세요. 조건 하나만 바꾼 두 사례를 넣어 보고 어떤 판정을 바꾸고 싶은지 설명해 주세요.
+
+```sh
+python3 -I tools/scenarios.py examples/scenarios.txt
+python3 -I tools/scenarios.py --native examples/scenarios.txt
+```
+
+The first command runs offline. The second needs a trusted build. Exit codes are 0 for agreement, 1 for differences and 2 for invalid scenarios.
+
+첫 명령은 오프라인으로 실행합니다. 두 번째는 신뢰하는 네이티브 빌드가 필요합니다. 종료 코드는 일치 0, 불일치 1, 입력 오류 2입니다.
+
 ## Comparing snapshots / 판정표 비교
 
 ```sh
