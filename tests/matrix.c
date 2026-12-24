@@ -98,6 +98,20 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
+    const uint64_t amounts[] = {0, 1, 99, 100, 101, UINT64_MAX};
+    for (size_t i = 0; i < sizeof amounts / sizeof amounts[0]; ++i)
+    for (size_t j = 0; j < sizeof amounts / sizeof amounts[0]; ++j)
+    for (unsigned t = 0; t <= 4; ++t)
+    for (unsigned l = 0; l <= 4; ++l)
+    for (unsigned n = 0; n <= 3; ++n) {
+        uint64_t amount = amounts[i], limit = amounts[j];
+        unsigned expected = t == AG_REGISTERED && (l == AG_PUBLIC || l == AG_PRIVATE) &&
+                            n == 1 && amount && amount <= limit ? AG_ASK : AG_DENY;
+        if (agentguard_payment(t, l, n, amount, limit) != expected) {
+            fprintf(stderr, "Payment mismatch at %u,%u,%u amounts[%zu,%zu]\n", t,l,n,i,j);
+            return 1;
+        }
+    }
     // The stricter write API may only add restrictions to a normal write.
     for (unsigned t = 0; t <= 4; ++t)
     for (unsigned l = 0; l <= 4; ++l)

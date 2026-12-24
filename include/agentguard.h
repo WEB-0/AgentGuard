@@ -24,6 +24,8 @@ enum ag_rule {
    Only AG_ALLOW may proceed. AG_ASK suspends execution for external review. */
 /* Use AG_CREATE_ONLY only with a host operation that cannot replace an existing file. */
 uint8_t agentguard_write(uint64_t target, uint64_t label, uint64_t count, uint64_t mode);
+/* Same currency, integer minor units. Only AG_DENY or AG_ASK can result. */
+uint8_t agentguard_payment(uint64_t target, uint64_t label, uint64_t count, uint64_t amount, uint64_t limit);
 /* Both parts must refer to the same action and target. */
 uint8_t agentguard_decide_parts(uint64_t action, uint64_t target,
     uint64_t a_label, uint64_t a_count, uint64_t b_label, uint64_t b_count);

@@ -361,3 +361,17 @@ pub extern "C" fn agentguard_rule_checked(action: u64, target: u64, label: u64, 
     }
     agentguard_rule(action as u8, target as u8, label as u8, count as u8)
 }
+
+// Amount and limit must use the same currency and minor unit. The trusted
+// host accounts for other transactions and supplies the available ceiling.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_payment(target: u64, label: u64, count: u64, amount: u64, limit: u64) -> u8
+    ensures never_pay { (result ≡ 0) ⊎ (result ≡ 2) }
+    ensures payment_review {
+        (result ≡ 2) ↔ ((target ≡ 2) × (1 ≤ label) × (label ≤ 2) × (count ≡ 1)
+            × (1 ≤ amount) × (amount ≤ limit))
+    }
+{
+    if amount == 0 || amount > limit { return 0; }
+    agentguard_decide_checked(5, target, label, count)
+}
