@@ -64,6 +64,6 @@ python3 -I -m unittest discover -s tests -v
 | Documentation / 문서 | Try the examples and open the links. 예시를 실행하고 링크를 확인하세요. |
 | Preview tests / 미리보기 테스트 | Run the Python tests above. 위 Python 테스트를 실행하세요. |
 | Policy / 정책 | Review [Rattle contracts](src/policy.rt), [independent matrix](tests/matrix.c) and [negative tests](tests/mutations.py). Run [native checks](README.md#verification) on Apple Silicon macOS. 변경한 규칙과 독립적인 기대값을 함께 검토하세요. |
-| Generated table / 판정표 | Run `make snapshot` after intentional policy changes, inspect the diff, then run `make full`. 정책을 바꾼 경우에만 표를 다시 생성해 차이를 확인하고 전체 검사를 실행하세요. |
+| Generated table / 판정표 | Run `make snapshot` after intentional policy changes, inspect the diff and update `TABLE_SHA256` from the reported digest, then run `make full`. 정책을 바꾼 경우에만 표를 다시 생성해 차이를 확인하고 출력된 해시로 `TABLE_SHA256`을 갱신한 뒤 전체 검사를 실행하세요. |
 
 If you can't run a native check, say so in your PR. / 실행하지 못한 검사가 있다면 PR에 적어 주세요.
