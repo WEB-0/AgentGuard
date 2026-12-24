@@ -27,13 +27,16 @@ def member_name(source):
     return "README.txt" if source == "packaging/README.txt" else source
 
 
-def package(root, output, version):
-    require_native_artifact(root / "build/libagentguard.dylib")
+def package(root, output, version, *, preview_only=False):
+    if not preview_only:
+        require_native_artifact(root / "build/libagentguard.dylib")
     output.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
         stage = Path(folder)
         checksums = []
         for kind, sources in FILES.items():
+            if preview_only and kind != "preview":
+                continue
             name = archive_name(version, kind)
             path = stage / f"{name}.zip"
             with zipfile.ZipFile(path, "x") as archive:
@@ -57,5 +60,7 @@ def package(root, output, version):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", default="dev")
+    parser.add_argument("--preview-only", action="store_true")
     args = parser.parse_args()
-    package(ROOT, ROOT / "build" / "packages", args.version)
+    folder = "preview" if args.preview_only else "packages"
+    package(ROOT, ROOT / "build" / folder, args.version, preview_only=args.preview_only)

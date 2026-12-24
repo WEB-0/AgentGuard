@@ -63,3 +63,17 @@ class Packages(unittest.TestCase):
             (output / "SHA256SUMS").write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "checksums"):
                 unpack(root, output, root / "bad", "dev")
+
+    def test_preview_alone_needs_no_compiler_artifacts(self):
+        from tools.check_packages import unpack
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for source in FILES["preview"]:
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / source).read_bytes())
+            package(root, root / "out", "dev", preview_only=True)
+            copies = unpack(root, root / "out", root / "copies", "dev", preview_only=True)
+            self.assertEqual(list(copies), ["preview"])
+            self.assertFalse((copies["preview"] / "build").exists())
+            self.assertEqual((copies["preview"] / "policy.json").read_bytes(), (ROOT / "policy.json").read_bytes())
