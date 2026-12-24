@@ -71,3 +71,19 @@ class TypedPreview(unittest.TestCase):
             self.assertEqual(session.check_derived("send", "registered", mixed, 1).reason, "private_send")
         for unknown in (None, [], "public", ["public", ""], ["private", "secret"], [1]):
             self.assertEqual(session.check_derived("read", "workspace", unknown, 1).reason, "secret_data")
+
+    def test_session_settings_and_validated_cells_are_read_only(self):
+        from agentguard import Evaluator
+        session = Evaluator(read_only=True)
+        self.assertTrue(session.check("read", "workspace", "public", 1))
+        for key, value in (("native", True), ("read_only", False), ("table", None),
+                           ("backend", {}), ("failure", None)):
+            with self.assertRaises(AttributeError):
+                setattr(session, key, value)
+        key = "read workspace secret"
+        with self.assertRaises(TypeError):
+            session.backend[key][0] = "allow local"
+        with self.assertRaises(TypeError):
+            session.backend[key] = ["allow local"] * 2
+        self.assertFalse(session.check("read", "workspace", "secret", 1))
+        self.assertFalse(session.check("write", "workspace", "public", 1))

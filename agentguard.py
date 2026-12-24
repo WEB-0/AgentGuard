@@ -7,6 +7,7 @@ import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
@@ -72,7 +73,7 @@ def load_table(path):
     rows = _read_rows(path)
     if table_digest(rows) != TABLE_SHA256:
         raise ValueError("unexpected policy contents")
-    return rows
+    return MappingProxyType({key: tuple(row) for key, row in rows.items()})
 
 
 def parse_request(args, *, native=False):
@@ -196,11 +197,31 @@ class Evaluator:
     """Reuse the same policy for a sequence of independent, hypothetical calls."""
 
     def __init__(self, native=False, table=TABLE, *, read_only=False):
-        self.native = native
-        self.read_only = read_only
-        self.table = table
-        self.backend = None
-        self.failure = None
+        self._native = native
+        self._read_only = read_only
+        self._table = table
+        self._backend = None
+        self._failure = None
+
+    @property
+    def native(self):
+        return self._native
+
+    @property
+    def read_only(self):
+        return self._read_only
+
+    @property
+    def table(self):
+        return self._table
+
+    @property
+    def backend(self):
+        return self._backend
+
+    @property
+    def failure(self):
+        return self._failure
 
     def check(self, action: str, target: str, label: str, count: int) -> "Decision":
         return Decision(*self(typed_request(action, target, label, count)))
@@ -249,7 +270,7 @@ class Evaluator:
                 if self.failure:
                     return self.failure
                 if self.backend is None:
-                    self.backend = Native(native_path()) if self.native else load_table(self.table)
+                    self._backend = Native(native_path()) if self.native else load_table(self.table)
                 if combined is None:
                     combined = request
                     continue
@@ -271,7 +292,7 @@ class Evaluator:
             result = lookup(combined, self.backend)
             return inspection_result(combined[0], result) if self.read_only else result
         except (OSError, ImportError, AttributeError, IndexError, ValueError, RecursionError):
-            self.failure = ("deny", "native_error" if self.native else "table_error")
+            self._failure = ("deny", "native_error" if self.native else "table_error")
             return self.failure
 
 

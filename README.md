@@ -67,7 +67,7 @@ assert result.decision == "ask" and not result.allowed
 
 Pass an integer from 1 to 255. Only an allow is truthy. Inspect `result.reason` for the stable code. Set `native=True` to require the compiled policy.
 
-For repeated calls, create `session = agentguard.Evaluator(native=True, read_only=True)` once and use `session.check(...)` or `session.check_parts(...)`. Each returns a `Decision`. A session reuses its backend and remembers load failures. Create a new one after changing the policy or recovering from a failed load. The lower-level callable interface returns a tuple, so never use its truth value to authorize work.
+For repeated calls, create `session = agentguard.Evaluator(native=True, read_only=True)` once and use `session.check(...)` or `session.check_parts(...)`. Each returns a `Decision`. A session reuses its backend and remembers load failures. Its public settings and validated preview rows are read-only. Create a new one after changing the policy or recovering from a failed load. The lower-level callable interface returns a tuple, so never use its truth value to authorize work.
 
 When sending a single report compiled from multiple sources, use `session.check_derived("send", "registered", ["public", "private"], 1)`. One private source blocks sharing. Two public sources and one recipient still require review. The count is the number of effects, independent of the number of input documents. Include all sources and the output's own classification. Missing or unknown provenance is treated as secret.
 
