@@ -49,3 +49,25 @@ class PortablePreview(unittest.TestCase):
                 if content is not None:
                     table.write_text(content, encoding="utf-8")
                 self.assertEqual(preview(["read", "workspace", "public", "1"], table)[0], "deny")
+
+    def test_malformed_table_fails_closed_even_outside_selected_cell(self):
+        raw = (ROOT / "policy.json").read_text(encoding="utf-8")
+        args = ["read", "workspace", "public", "1"]
+        with TemporaryDirectory() as folder:
+            table = Path(folder, "policy.json")
+            for content in [
+                raw.replace("allow local", "allow secret_data", 1),
+                raw.replace("deny bulk_remote", "deny made_up"),
+                raw.replace('"deny bulk_delete"', 'null'),
+                raw.replace("pay outside private", "other outside private"),
+                raw.replace("{", '{"read workspace public": [],', 1),
+                "[" * 2000 + "]" * 2000, raw + " " * 16384,
+            ]:
+                with self.subTest(sample=content[:45]):
+                    table.write_text(content, encoding="utf-8")
+                    self.assertEqual(preview(args, table), ("deny", "table_error"))
+
+    def test_bad_api_types_never_reach_the_table(self):
+        for args in (None, "read", [None, "workspace", "private", "1"],
+                     ["read", "workspace", "public", 1], ["pay", "outside", "public", True]):
+            self.assertEqual(preview(args), ("deny", "invalid_input"))
