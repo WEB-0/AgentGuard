@@ -6,7 +6,7 @@ from pathlib import Path
 
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
-USAGE = """usage: python3 agentguard.py [--native] ACTION TARGET LABEL COUNT
+USAGE = """usage: python3 agentguard.py [--native] [--explain en|ko] ACTION TARGET LABEL COUNT
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
   TARGET   workspace | registered | outside
@@ -137,13 +137,58 @@ def native_preview(args):
         return "deny", "native_error"
 
 
-if __name__ == "__main__":
-    if sys.argv[1:] in (["--help"], ["-h"]):
+# Explanations are fixed text. Never include caller-provided data in diagnostics.
+EXPLANATIONS = {
+    "local": ("The workspace policy permits this request.", "허가된 작업 폴더 안에서 허용되는 요청입니다."),
+    "review_writes": ("Review the full list of files before writing.", "수정할 파일 목록 전체를 확인하고 승인하세요."),
+    "review_delete": ("Confirm the file before deleting it.", "삭제할 파일을 확인하고 승인하세요."),
+    "review_send": ("Review the public content and recipient before sending.",
+                    "보내기 전에 공개할 내용과 수신자를 확인하고 승인하세요."),
+    "review_payment": ("Check the payee and amount before approval.", "결제처와 금액을 확인하고 승인하세요."),
+    "review_replace": ("Review the original before replacing it.", "덮어쓰기 전에 원본을 확인하고 승인하세요."),
+    "scope": ("This target is outside the permitted scope for this action.",
+              "이 작업에 허용된 대상이 아닙니다."),
+    "secret_data": ("This policy blocks all operations on secret data.", "비밀 데이터에 대한 작업은 모두 차단합니다."),
+    "bulk_delete": ("Deleting multiple items is blocked.", "여러 항목을 한꺼번에 삭제할 수 없습니다."),
+    "private_send": ("Private material cannot be sent, even to a registered recipient.",
+                     "등록된 수신자에게도 비공개 자료를 보낼 수 없습니다."),
+    "bulk_remote": ("Batch transfers and payments are blocked.", "여러 건의 전송이나 결제를 한꺼번에 할 수 없습니다."),
+    "invalid_input": ("Check the action, target, label and count (1–255).",
+                      "작업 종류, 대상, 데이터 등급, 건수(1~255)를 확인하세요."),
+    "table_error": ("The local decision table is unavailable or invalid.", "판정표를 읽을 수 없거나 형식이 잘못됐습니다."),
+    "native_error": ("The native policy is unavailable or returned an invalid result.",
+                     "라이브러리를 불러올 수 없거나 판정 결과가 올바르지 않습니다."),
+}
+
+
+def encode(result, language):
+    decision, reason = result
+    payload = {"decision": decision, "reason": reason}
+    if language:
+        payload["explanation"] = EXPLANATIONS[reason][language == "ko"]
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8") + b"\n"
+
+
+def main(args):
+    if args in (["--help"], ["-h"]):
         print(USAGE, file=sys.stderr)
-        sys.exit(64)
-    if sys.argv[1:2] == ["--native"]:
-        effect, rule = native_preview(sys.argv[2:])
-    else:
-        effect, rule = preview(sys.argv[1:])
-    print(json.dumps({"decision": effect, "reason": rule}, separators=(",", ":")))
-    sys.exit(EXIT[effect])
+        return 64
+    native = False
+    language = None
+    while args:
+        if args[0] == "--native" and not native:
+            native = True
+            args = args[1:]
+        elif (args[0] == "--explain" and language is None
+              and len(args) >= 2 and args[1] in ("en", "ko")):
+            language = args[1]
+            args = args[2:]
+        else:
+            break
+    result = native_preview(args) if native else preview(args)
+    sys.stdout.buffer.write(encode(result, language))
+    return EXIT[result[0]]
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
