@@ -78,3 +78,14 @@ class PortablePreview(unittest.TestCase):
         with patch("agentguard.native_path", side_effect=OSError):
             self.assertEqual(native_preview("read workspace public 1".split()), ("deny", "native_error"))
         self.assertEqual(preview("replace workspace public 1".split()), ("deny", "invalid_input"))
+
+    def test_reordered_table_and_substituted_answer(self):
+        rows = json.loads((ROOT / "policy.json").read_text(encoding="utf-8"))
+        args = "send registered secret 1".split()
+        with TemporaryDirectory() as folder:
+            table = Path(folder, "policy.json")
+            table.write_text(json.dumps(rows, sort_keys=True), encoding="ascii")
+            self.assertEqual(preview(args, table), ("deny", "secret_data"))
+            rows["send registered secret"][0] = "allow local"
+            table.write_text(json.dumps(rows), encoding="ascii")
+            self.assertEqual(preview(args, table), ("deny", "table_error"))
