@@ -12,8 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from packages import FILES, ROOT, archive_name, member_name
 
 
-def unpack(root, output, folder, version):
-    archives = {kind: archive_name(version, kind) for kind in FILES}
+def unpack(root, output, folder, version, *, preview_only=False):
+    kinds = ("preview",) if preview_only else FILES
+    archives = {kind: archive_name(version, kind) for kind in kinds}
     lines = []
     for name in archives.values():
         path = output / f"{name}.zip"
@@ -68,11 +69,14 @@ def smoke(folder, native):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", default="dev")
+    parser.add_argument("--preview-only", action="store_true")
     args = parser.parse_args()
+    output = ROOT / "build" / ("preview" if args.preview_only else "packages")
     with tempfile.TemporaryDirectory() as folder:
-        copies = unpack(ROOT, ROOT / "build/packages", Path(folder), args.version)
-        subprocess.run(["codesign", "--verify", "--strict",
-                        copies["macos-arm64"] / "build/libagentguard.dylib"], check=True)
+        copies = unpack(ROOT, output, Path(folder), args.version, preview_only=args.preview_only)
+        if not args.preview_only:
+            subprocess.run(["codesign", "--verify", "--strict",
+                            copies["macos-arm64"] / "build/libagentguard.dylib"], check=True)
         for kind, copy in copies.items():
             smoke(copy, kind == "macos-arm64")
             print(f"{kind} passed extracted package checks")
