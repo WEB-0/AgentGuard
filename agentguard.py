@@ -205,6 +205,17 @@ class Evaluator:
     def check(self, action: str, target: str, label: str, count: int) -> "Decision":
         return Decision(*self(typed_request(action, target, label, count)))
 
+    def check_derived(self, action: str, target: str, sources: list[str] | tuple[str, ...],
+                      count: int) -> "Decision":
+        """Classify an output from its sources. Count actual effects separately."""
+        if type(sources) not in (list, tuple) or not sources:
+            label = "secret"
+        elif any(type(item) is not str or item not in LABELS for item in sources):
+            label = "secret"
+        else:
+            label = max(sources, key=LABELS.index)
+        return self.check(action, target, label, count)
+
     def check_json(self, data: bytes) -> "Decision":
         """Validate one serialized JSONL record before any duplicate keys can be lost."""
         from io import BytesIO
