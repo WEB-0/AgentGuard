@@ -1,7 +1,7 @@
 PYTHON ?= python3
 ROOT := .toolchain
 PROVER := $(ROOT)/src/rattle/bootstrap/macos/prove_macos.py
-PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle --work build/proofs \
+PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle \
         --threads 4 --crate-name agentguard --crate-type cdylib --proof Lib.antt=proofs/Lib.antt
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so

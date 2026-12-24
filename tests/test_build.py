@@ -48,3 +48,21 @@ class VerifiedBuild(unittest.TestCase):
             with patch("subprocess.run", run_command), self.assertRaises(subprocess.CalledProcessError):
                 build(path, ["prover"])
             self.assertFalse(path.exists())
+
+    def test_proof_intermediates_are_per_invocation(self):
+        workspaces = []
+
+        def prover(args, check):
+            self.assertEqual(args.count("--work"), 1)
+            work = args[args.index("--work") + 1]
+            work.mkdir()
+            (work / "agentguard.theorem").write_bytes(b"test")
+            workspaces.append(work)
+            args[-1].write_bytes(b"library")
+
+        with TemporaryDirectory() as folder, patch("subprocess.run", prover):
+            output = Path(folder) / "library.so"
+            for _ in range(2):
+                build(output, ["driver", "input.rt"])
+                self.assertFalse(workspaces[-1].exists())
+            self.assertEqual(len(set(workspaces)), 2)
