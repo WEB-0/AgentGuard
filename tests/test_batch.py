@@ -107,3 +107,18 @@ class BatchPreview(unittest.TestCase):
             self.assertEqual(main(["--batch", "--stop-on-block"]), 1)
             dst.buffer.write.assert_called_once()
         self.assertEqual(stream.tell(), 4)
+
+    def test_early_deny_does_not_wait_for_an_oversized_tail(self):
+        from agentguard import main
+        for mode in ("--batch", "--jsonl"):
+            for flag in ("--stop-on-block", "--aggregate"):
+                with patch("sys.stdin") as src, patch("sys.stdout") as dst:
+                    src.buffer.readline.side_effect = [b"x" * 4097, AssertionError("waited for more")]
+                    self.assertEqual(main([mode, flag]), 1)
+                    src.buffer.readline.assert_called_once_with(4097)
+                    dst.buffer.write.assert_called_once()
+
+    def test_long_line_drain_keeps_following_json_record(self):
+        row = b'{"action":"read","target":"workspace","label":"public","count":1}\n'
+        _, rows = batch(b"x" * 9000 + row + row, mode="--jsonl")
+        self.assertEqual([r["reason"] for r in rows], ["invalid_input", "local"])
