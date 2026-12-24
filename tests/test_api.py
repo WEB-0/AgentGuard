@@ -25,3 +25,13 @@ class TypedPreview(unittest.TestCase):
             self.assertFalse(check("read", "workspace", "public", 1, native="yes"))
             path.assert_not_called()
             self.assertEqual(check("read", "workspace", "public", 1, native=True).reason, "native_error")
+
+    def test_native_version_mismatch_denies_before_policy_use(self):
+        from unittest.mock import Mock
+        library = Mock()
+        library.agentguard_abi_version.return_value = 99
+        for incompatible in (library, object()):
+            with patch("agentguard.native_path", return_value=Path(__file__)), \
+                    patch("ctypes.CDLL", return_value=incompatible):
+                self.assertEqual(check("read", "workspace", "public", 1, native=True).reason, "native_error")
+        library.agentguard_decide_checked.assert_not_called()
