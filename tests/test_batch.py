@@ -90,3 +90,20 @@ class BatchPreview(unittest.TestCase):
         self.assertEqual(batch(b"read workspace public 1\n", "--summary")[0], 0)
         self.assertEqual(batch(b"", "--summary")[1][0]["error"], "invalid_input")
         self.assertEqual(batch(b"read workspace public 1", "--summary", "--explain", "en")[0], 1)
+
+    def test_stop_at_review_even_if_later_input_would_deny(self):
+        data = b"read workspace public 1\ndelete workspace public 1\ninvalid\n"
+        code, rows = batch(data, "--stop-on-block")
+        self.assertEqual((code, [r["decision"] for r in rows]), (2, ["allow", "ask"]))
+        self.assertEqual(batch(data)[0], 1)
+        self.assertEqual(batch(data, "--stop-on-block", "--summary")[1][0]["reason"], "invalid_input")
+
+    def test_stop_does_not_request_another_record(self):
+        import io
+        from agentguard import main
+        stream = io.BytesIO(b"bad\nread workspace private 1\n")
+        with patch("sys.stdin") as src, patch("sys.stdout") as dst:
+            src.buffer = stream
+            self.assertEqual(main(["--batch", "--stop-on-block"]), 1)
+            dst.buffer.write.assert_called_once()
+        self.assertEqual(stream.tell(), 4)

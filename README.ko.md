@@ -78,6 +78,8 @@ python3 agentguard.py --batch --explain ko < examples/requests.txt
 
 두 형식 모두 `--summary`를 붙이면 전체 건수와 판정별·사유별 건수만 출력합니다. 종료 코드는 그대로입니다. 빈 입력이면 0건과 `invalid_input` 오류를 표시하고 코드 1로 종료합니다. `--explain`과 함께 쓸 수 없습니다.
 
+승인이 필요할 때 멈추려면 `--batch`나 `--jsonl`에 `--stop-on-block`을 추가하세요. 처음으로 승인 필요(종료 코드 2) 또는 차단(1)이 나온 줄까지 출력하고 이후 줄은 검사하지 않습니다. `--summary`와 함께 쓸 수 없습니다.
+
 ### Rattle로 직접 판정하기
 
 Apple Silicon Mac에서 신뢰하는 소스의 `make prove`를 실행한 뒤 아래 두 명령을 비교해 보세요. `--native`는 로컬 빌드의 라이브러리를 불러옵니다. 로드에 실패하면 `native_error`로 차단합니다. 실제 파일은 만들거나 수정하지 않습니다.

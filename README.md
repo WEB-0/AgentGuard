@@ -81,6 +81,8 @@ For [JSON Lines](examples/requests.jsonl), run `python3 agentguard.py --jsonl < 
 
 Add `--summary` to either input format for one report with `total`, `decisions` and `reasons`. It keeps counts only and uses the same exit codes. Empty input yields zero counts, an `invalid_input` error and exit 1. Omit `--explain` in this mode.
 
+For a pipeline that must pause on review, add `--stop-on-block` to `--batch` or `--jsonl`. Output ends with the first ask (exit 2) or denial (exit 1). Later lines are unevaluated. This option cannot be combined with `--summary`.
+
 ### Try the compiled policy
 
 On Apple Silicon, run `make prove` as described under [verification](#verification). Use `--native` only in a trusted checkout. It loads code from the local build directory, bypasses the JSON table and returns `deny / native_error` if the library cannot load. A compatible ARM64 Linux host can use the cross-built `build/libagentguard.so` in the same location.
