@@ -10,8 +10,8 @@ sys.path.insert(0, str(ROOT))
 from agentguard import Evaluator, load_table
 
 
-def batch(data, *options):
-    proc = subprocess.run([sys.executable, "-I", ROOT / "agentguard.py", "--batch", *options],
+def batch(data, *options, mode="--batch"):
+    proc = subprocess.run([sys.executable, "-I", ROOT / "agentguard.py", mode, *options],
                           input=data, capture_output=True, timeout=10)
     if proc.stderr:
         raise AssertionError(proc.stderr)
@@ -63,3 +63,15 @@ class BatchPreview(unittest.TestCase):
         data = b"".join(bad) + b"read\tworkspace public 1\r\nread workspace public 1\r"
         self.assertEqual([r["reason"] for r in batch(data)[1]],
                          ["invalid_input"] * len(bad) + ["local", "invalid_input"])
+
+    def test_json_lines_require_exact_schema(self):
+        good = b'{"action":"read","target":"workspace","label":"public","count":1}'
+        bad = [good[:-1] + b',"count":1}', good[:-1] + b',"approved":true}',
+               b"{}", b"[]", b"null", b"\xff", b"[" * 1500 + b"]" * 1500, b" " * 8192 + good]
+        bad += [good.replace(b"1", n) for n in (b"true", b'"1"', b"1e0", b"1.0", b"-1", b"256", b"NaN")]
+        data = b"\n".join(bad + [good])
+        status, rows = batch(data, "--explain", "en", mode="--jsonl")
+        self.assertEqual(status, 1)
+        self.assertEqual([r["reason"] for r in rows], ["invalid_input"] * len(bad) + ["local"])
+        self.assertTrue(all("explanation" in r for r in rows))
+        self.assertEqual(batch(good, "--jsonl")[1][0]["reason"], "invalid_input")

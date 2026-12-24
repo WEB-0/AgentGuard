@@ -1,0 +1,3 @@
+{"action":"read","target":"workspace","label":"private","count":1}
+{"action":"delete","target":"workspace","label":"public","count":1}
+{"action":"send","target":"registered","label":"secret","count":1}

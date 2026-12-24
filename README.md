@@ -77,6 +77,8 @@ The [example](examples/requests.txt) returns allow, ask and deny, in that order.
 
 Blank, non-ASCII and oversized lines (over 4,096 bytes including the newline) each produce one denial. An empty stream also returns a denial. This is a comparison tool. For parts of a single operation, aggregate the counts **before** passing a request to the engine.
 
+For [JSON Lines](examples/requests.jsonl), run `python3 agentguard.py --jsonl < examples/requests.jsonl`. Each line must contain exactly `action`, `target`, `label` and an integer `count`. Extra fields, duplicate keys, booleans and quoted counts are rejected. The same line limits and exit codes apply.
+
 ### Try the compiled policy
 
 On Apple Silicon, run `make prove` as described under [verification](#verification). Use `--native` only in a trusted checkout. It loads code from the local build directory, bypasses the JSON table and returns `deny / native_error` if the library cannot load. A compatible ARM64 Linux host can use the cross-built `build/libagentguard.so` in the same location.
