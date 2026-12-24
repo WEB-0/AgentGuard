@@ -306,3 +306,26 @@ pub extern "C" fn agentguard_merge_checked(left: u64, right: u64) -> u8
     if left > 255 || right > 255 { return 0; }
     agentguard_merge(left as u8, right as u8)
 }
+
+// Two nonempty parts of one action on the same target. The total is at
+// least two, so deletes and remote operations must be denied.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_decide_parts(action: u64, target: u64,
+    a_label: u64, a_count: u64, b_label: u64, b_count: u64) -> u8
+    ensures closed { result ≤ 2 }
+    ensures parts_allow {
+        (result ≡ 1) ↔ ((action ≡ 1) × (target ≡ 1)
+            × (1 ≤ a_label) × (a_label ≤ 2) × (1 ≤ b_label) × (b_label ≤ 2)
+            × (1 ≤ a_count) × (1 ≤ b_count) × (a_count + b_count ≤ 255))
+    }
+    ensures parts_review {
+        (result ≡ 2) ↔ ((action ≡ 2) × (target ≡ 1)
+            × (1 ≤ a_label) × (a_label ≤ 2) × (1 ≤ b_label) × (b_label ≤ 2)
+            × (1 ≤ a_count) × (1 ≤ b_count) × (a_count + b_count ≤ 255))
+    }
+    ensures parts_delete { (action ≡ 3) → (result ≡ 0) }
+{
+    let label = agentguard_join_label_checked(a_label, b_label);
+    let count = agentguard_add_count(a_count, b_count);
+    agentguard_decide_checked(action, target, label as u64, count as u64)
+}

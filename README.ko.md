@@ -100,6 +100,8 @@ python3 agentguard.py --native replace workspace private 1
 - Apple Silicon Mac에서 기본 판정 함수의 입력 네 바이트로 만들 수 있는 4,294,967,296가지 입력을 전부 실행했습니다. [별도로 작성한 기대값](tests/matrix.c)과 판정 및 사유가 모두 일치했습니다. 이 수에는 정의되지 않은 코드가 포함됩니다.
 - `make test`는 컴파일러 없이 [독립적으로 작성한 기대값](tests/test_policy.py)과 입력 11,475개의 미리보기 판정 및 사유를 대조합니다. Apple Silicon macOS 15 이상에서 Python 3.11+, Git, make, Xcode 명령줄 도구를 준비하고 `make full`을 실행하면 고정된 버전의 커뮤니티 컴파일러를 받아 증명과 전체 검사를 다시 실행합니다. ARM64 Linux 라이브러리는 교차 컴파일까지만 확인했습니다.
 
+두 묶음이 같은 대상에 대한 한 작업이면 `agentguard_decide_parts`로 건수를 합산하고 더 엄격한 등급을 적용할 수 있습니다. 예를 들어 한 건씩 두 묶음을 지우면 일괄 삭제로 차단됩니다. 두 묶음의 작업 종류나 대상이 다르면 이 함수를 사용하지 마세요.
+
 ## 사용할 때 주의할 점
 
 원본을 보호하려면 [새 쓰기 함수](README.md#protecting-originals)를 사용하세요. `AG_CREATE_ONLY`는 파일이 이미 있으면 쓰기가 실패하도록 보장할 수 있을 때만 쓰세요. `AG_REPLACE`는 덮어쓰기에 승인을 요구하며, 차단 대상은 그대로 차단합니다. 작업 방식이 불명확하면 차단합니다. 추가된 함수는 v0.1.0 배포 파일에 없으므로 최신 소스에서 빌드하세요.

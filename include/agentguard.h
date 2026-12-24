@@ -24,6 +24,9 @@ enum ag_rule {
    Only AG_ALLOW may proceed. AG_ASK suspends execution for external review. */
 /* Use AG_CREATE_ONLY only with a host operation that cannot replace an existing file. */
 uint8_t agentguard_write(uint64_t target, uint64_t label, uint64_t count, uint64_t mode);
+/* Both parts must refer to the same action and target. */
+uint8_t agentguard_decide_parts(uint64_t action, uint64_t target,
+    uint64_t a_label, uint64_t a_count, uint64_t b_label, uint64_t b_count);
 uint8_t agentguard_decide_checked(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_rule(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
