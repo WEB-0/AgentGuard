@@ -6,7 +6,7 @@ PROVE = $(PYTHON) -B $(PROVER) --rattle $(ROOT)/rattle --work build/proofs \
 MAC := build/libagentguard.dylib
 LINUX := build/libagentguard.so
 
-.PHONY: test bootstrap prove verify full negative linux snapshot
+.PHONY: test bootstrap prove verify full negative linux snapshot FORCE
 test:
 	$(PYTHON) -I -m unittest discover -s tests -v
 
@@ -17,18 +17,16 @@ $(ROOT)/rattle:
 
 prove: $(MAC)
 
-$(MAC): src/policy.rt proofs/Lib.antt Makefile $(ROOT)/rattle
-	@mkdir -p build
-	$(PROVE) --target arm64-macos --soname @rpath/libagentguard.dylib $< $@
-	test ! -e $@.axioms
-	codesign --verify --strict $@
+# Always check the current policy, even with newer artifacts from another branch.
+FORCE:
+
+$(MAC): src/policy.rt proofs/Lib.antt $(ROOT)/rattle FORCE
+	$(PYTHON) -I tools/verified_build.py $@ $(PROVE) --target arm64-macos --soname @rpath/libagentguard.dylib $<
 
 linux: $(LINUX)
 
-$(LINUX): src/policy.rt proofs/Lib.antt Makefile $(ROOT)/rattle
-	@mkdir -p build
-	$(PROVE) --target aarch64-linux --soname libagentguard.so $< $@
-	test ! -e $@.axioms
+$(LINUX): src/policy.rt proofs/Lib.antt $(ROOT)/rattle FORCE
+	$(PYTHON) -I tools/verified_build.py $@ $(PROVE) --target aarch64-linux --soname libagentguard.so $<
 
 build/matrix: tests/matrix.c include/agentguard.h $(MAC)
 	$(CC) -O3 -std=c17 -Wall -Wextra -Werror -Iinclude $< $(MAC) -Wl,-rpath,@executable_path -o $@
