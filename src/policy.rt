@@ -1,0 +1,167 @@
+// AgentGuard v1. All four bytes come from a trusted host, never from a model.
+// No I/O, ambient state, or approval tokens. Zero is always a safe default.
+#![total]
+
+const READ: u8 = 1;
+const WRITE: u8 = 2;
+const DELETE: u8 = 3;
+const SEND: u8 = 4;
+const PAY: u8 = 5;
+
+const WORKSPACE: u8 = 1;
+const REGISTERED: u8 = 2;
+const OUTSIDE: u8 = 3;
+const PUBLIC: u8 = 1;
+const PRIVATE: u8 = 2;
+const SECRET: u8 = 3;
+
+// Stable reason codes. Only LOCAL may authorize execution.
+const INVALID: u8 = 0;
+const LOCAL: u8 = 1;
+const REVIEW_WRITES: u8 = 2;
+const REVIEW_DELETE: u8 = 3;
+const REVIEW_SEND: u8 = 4;
+const REVIEW_PAYMENT: u8 = 5;
+const SCOPE: u8 = 6;
+const SENSITIVE: u8 = 7;
+const BULK_DELETE: u8 = 8;
+const PRIVATE_SEND: u8 = 9;
+const BULK_REMOTE: u8 = 10;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_rule(action: u8, target: u8, label: u8, count: u8) -> u8
+    ensures known { result ≤ 10 }
+    ensures allow_exactly {
+        (result ≡ 1) ↔ (
+            (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count)
+            × ((action ≡ 1) ⊎ ((action ≡ 2) × (count ≡ 1)))
+        )
+    }
+    ensures review_writes {
+        (result ≡ 2) ↔ ((action ≡ 2) × (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (2 ≤ count))
+    }
+    ensures review_delete {
+        (result ≡ 3) ↔ ((action ≡ 3) × (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (count ≡ 1))
+    }
+    ensures review_send {
+        (result ≡ 4) ↔ ((action ≡ 4) × (target ≡ 2) × (label ≡ 1) × (count ≡ 1))
+    }
+    ensures review_payment {
+        (result ≡ 5) ↔ ((action ≡ 5) × (target ≡ 2) × (1 ≤ label) × (label ≤ 2) × (count ≡ 1))
+    }
+    ensures no_secrets { (label ≡ 3) → ((result ≡ 0) ⊎ (6 ≤ result)) }
+    ensures no_bulk_delete { ((action ≡ 3) × (2 ≤ count)) → ((result ≡ 0) ⊎ (6 ≤ result)) }
+    ensures no_escape { (3 ≤ target) → ((result ≡ 0) ⊎ (6 ≤ result)) }
+{
+    if action < READ || action > PAY || target < WORKSPACE || target > OUTSIDE
+        || label < PUBLIC || label > SECRET || count == 0
+    {
+        INVALID
+    } else if label == SECRET {
+        SENSITIVE
+    } else if action <= DELETE {
+        if target != WORKSPACE {
+            SCOPE
+        } else if action == DELETE {
+            if count == 1 { REVIEW_DELETE } else { BULK_DELETE }
+        } else if action == WRITE && count > 1 {
+            REVIEW_WRITES
+        } else {
+            LOCAL
+        }
+    } else if target != REGISTERED {
+        SCOPE
+    } else if action == SEND && label == PRIVATE {
+        PRIVATE_SEND
+    } else if count > 1 {
+        BULK_REMOTE
+    } else if action == SEND {
+        REVIEW_SEND
+    } else {
+        REVIEW_PAYMENT
+    }
+}
+
+// Stable decision codes. A host must treat unknown codes as denial as well.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_effect(rule: u8) -> u8
+    ensures closed { result ≤ 2 }
+    ensures allow { (result ≡ 1) ↔ (rule ≡ 1) }
+    ensures ask { (result ≡ 2) ↔ ((2 ≤ rule) × (rule ≤ 5)) }
+{
+    if rule == LOCAL {
+        1
+    } else if rule >= REVIEW_WRITES && rule <= REVIEW_PAYMENT {
+        2
+    } else {
+        0
+    }
+}
+
+// Preferred entry point for enforcement. There is no implicit approval path.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_decide(action: u8, target: u8, label: u8, count: u8) -> u8
+    ensures closed { result ≤ 2 }
+    ensures allow_exactly {
+        (result ≡ 1) ↔ (
+            (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count)
+            × ((action ≡ 1) ⊎ ((action ≡ 2) × (count ≡ 1)))
+        )
+    }
+    ensures no_secrets { (label ≡ 3) → (result ≡ 0) }
+    ensures no_bulk_delete { ((action ≡ 3) × (2 ≤ count)) → (result ≡ 0) }
+    ensures no_escape { (3 ≤ target) → (result ≡ 0) }
+    ensures no_private_send { ((action ≡ 4) × (label ≡ 2)) → (result ≡ 0) }
+    ensures no_empty { (count ≡ 0) → (result ≡ 0) }
+    ensures no_unknown_action { ((action ≡ 0) ⊎ (6 ≤ action)) → (result ≡ 0) }
+    ensures single_payment {
+        ((action ≡ 5) × (target ≡ 2) × (1 ≤ label) × (label ≤ 2) × (count ≡ 1))
+            → (result ≡ 2)
+    }
+    ensures no_auto_pay { (action ≡ 5) → (result ≢ 1) }
+{
+    agentguard_effect(agentguard_rule(action, target, label, count))
+}
+
+// Fold the labels of all inputs into the label of derived content.
+// Unknown provenance is as restrictive as a secret.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_join_label(left: u8, right: u8) -> u8
+    ensures range { (1 ≤ result) × (result ≤ 3) }
+    ensures public_only { (result ≡ 1) ↔ ((left ≡ 1) × (right ≡ 1)) }
+    ensures no_downgrade { ((left ≤ 3) × (right ≤ 3)) → ((left ≤ result) × (right ≤ result)) }
+    ensures secret_or_unknown {
+        (result ≡ 3) ↔ ((left ≡ 0) ⊎ (right ≡ 0) ⊎ (3 ≤ left) ⊎ (3 ≤ right))
+    }
+{
+    if left < PUBLIC || right < PUBLIC || left >= SECRET || right >= SECRET {
+        SECRET
+    } else if left == PRIVATE || right == PRIVATE {
+        PRIVATE
+    } else {
+        PUBLIC
+    }
+}
+
+// Compose independent checks on ONE request. Count the entire operation
+// before evaluating any check. Two individual deletes are a bulk deletion.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_merge(left: u8, right: u8) -> u8
+    ensures closed { result ≤ 2 }
+    ensures unanimous { (result ≡ 1) ↔ ((left ≡ 1) × (right ≡ 1)) }
+    ensures veto {
+        (result ≡ 0) ↔ ((left ≡ 0) ⊎ (right ≡ 0) ⊎ (2 < left) ⊎ (2 < right))
+    }
+    ensures pending {
+        ((1 ≤ left) × (left ≤ 2) × (1 ≤ right) × (right ≤ 2) × ((left ≡ 2) ⊎ (right ≡ 2)))
+            → (result ≡ 2)
+    }
+{
+    if left == 0 || right == 0 || left > 2 || right > 2 {
+        0
+    } else if left == 2 || right == 2 {
+        2
+    } else {
+        1
+    }
+}

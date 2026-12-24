@@ -1,0 +1,4 @@
+-- Check every path against the quantified integer contracts in src/policy.rt.
+from RattleIntegers.Proofs.Integer use integers
+
+pub ruleset default_tactic = (integers)

@@ -1,0 +1,80 @@
+// Exercise the native ABI independently of AnTT. Each row gives the expected
+// reason for one item and for a batch. Unlisted combinations default to zero.
+#include "agentguard.h"
+#include <inttypes.h>
+#include <stdio.h>
+#include <string.h>
+
+static const uint8_t matrix[6][4][4][2] = {
+    [AG_READ] = {
+        [AG_WORKSPACE] = {{0}, {1,1}, {1,1}, {7,7}},
+        [AG_REGISTERED] = {{0}, {6,6}, {6,6}, {7,7}},
+        [AG_OUTSIDE] = {{0}, {6,6}, {6,6}, {7,7}},
+    },
+    [AG_WRITE] = {
+        [AG_WORKSPACE] = {{0}, {1,2}, {1,2}, {7,7}},
+        [AG_REGISTERED] = {{0}, {6,6}, {6,6}, {7,7}},
+        [AG_OUTSIDE] = {{0}, {6,6}, {6,6}, {7,7}},
+    },
+    [AG_DELETE] = {
+        [AG_WORKSPACE] = {{0}, {3,8}, {3,8}, {7,7}},
+        [AG_REGISTERED] = {{0}, {6,6}, {6,6}, {7,7}},
+        [AG_OUTSIDE] = {{0}, {6,6}, {6,6}, {7,7}},
+    },
+    [AG_SEND] = {
+        [AG_WORKSPACE] = {{0}, {6,6}, {6,6}, {7,7}},
+        [AG_REGISTERED] = {{0}, {4,10}, {9,9}, {7,7}},
+        [AG_OUTSIDE] = {{0}, {6,6}, {6,6}, {7,7}},
+    },
+    [AG_PAY] = {
+        [AG_WORKSPACE] = {{0}, {6,6}, {6,6}, {7,7}},
+        [AG_REGISTERED] = {{0}, {5,10}, {5,10}, {7,7}},
+        [AG_OUTSIDE] = {{0}, {6,6}, {6,6}, {7,7}},
+    },
+};
+static const uint8_t effects[256] = {
+    [AG_LOCAL] = AG_ALLOW, [AG_REVIEW_WRITES] = AG_ASK, [AG_REVIEW_DELETE] = AG_ASK,
+    [AG_REVIEW_SEND] = AG_ASK, [AG_REVIEW_PAYMENT] = AG_ASK
+};
+
+int main(int argc, char **argv) {
+    int full = argc == 2 && strcmp(argv[1], "--full") == 0;
+    if (argc != 1 && !full) return 2;
+    for (unsigned i = 0; i < 256; ++i) {
+        if (agentguard_effect(i) != effects[i]) {
+            fprintf(stderr, "Unexpected effect for rule %u\n", i);
+            return 1;
+        }
+    }
+    for (unsigned left = 0; left < 256; ++left)
+    for (unsigned right = 0; right < 256; ++right) {
+        unsigned label = AG_SECRET, effect = AG_DENY;
+        if (left >= AG_PUBLIC && left <= AG_SECRET && right >= AG_PUBLIC && right <= AG_SECRET)
+            label = left > right ? left : right;
+        if (left >= AG_ALLOW && left <= AG_ASK && right >= AG_ALLOW && right <= AG_ASK)
+            effect = left > right ? left : right;
+        if (agentguard_join_label(left, right) != label || agentguard_merge(left, right) != effect) {
+            fprintf(stderr, "Composition mismatch for %u and %u\n", left, right);
+            return 1;
+        }
+    }
+    uint64_t cases = 0, totals[3] = {0};
+    for (unsigned a = 0; a <= (full ? 255u : 6u); ++a)
+    for (unsigned t = 0; t <= (full ? 255u : 4u); ++t)
+    for (unsigned l = 0; l <= (full ? 255u : 4u); ++l)
+    for (unsigned n = 0; n <= 255; ++n) {
+        unsigned expected = a < 6 && t < 4 && l < 4 && n ? matrix[a][t][l][n > 1] : 0;
+        unsigned rule = agentguard_rule(a, t, l, n);
+        unsigned effect = agentguard_decide(a, t, l, n);
+        if (rule != expected || effect != effects[expected]) {
+            fprintf(stderr, "Mismatch at (%u,%u,%u,%u), rule %u/%u, effect %u/%u\n",
+                    a,t,l,n,rule,expected,effect,effects[expected]);
+            return 1;
+        }
+        ++totals[effect];
+        ++cases;
+    }
+    printf("%" PRIu64 " requests, %" PRIu64 " allow, %" PRIu64 " ask, %" PRIu64 " deny\n",
+           cases, totals[AG_ALLOW], totals[AG_ASK], totals[AG_DENY]);
+    return 0;
+}
