@@ -213,7 +213,7 @@ Run `make package` on Apple Silicon to verify and stage the preview and macOS ZI
 
 After an intentional policy change, update the independent [test matrix](tests/matrix.c) and run `make snapshot` to regenerate the preview. Review the diff, refresh `TABLE_SHA256` in the script using `table_digest` on the regenerated JSON and repeat `make full`.
 
-Tests cover 25,700 write-mode cases, 171,500 two-part cases, every byte pair for composition and oversized inputs. The documentation tests check examples in English and Korean against actual CLI output. The negative suite also checks an incorrect denial reason and a silent overwrite. The four-byte exhaustive sweep applies to the original rule and decision functions.
+Tests cover 25,700 write-mode cases, 171,500 two-part cases, every byte pair for composition and oversized inputs. The C harness also regroups counts, labels and decisions across all 16,777,216 byte triples. The documentation tests check examples in English and Korean against actual CLI output. The negative suite also checks an incorrect denial reason and a silent overwrite. The four-byte exhaustive sweep applies to the original rule and decision functions.
 
 Run `make negative` to check the current [fault cases](tests/mutations.py). Each changes one implementation site. The test requires rejection by the named contract, including for count overflow, missing parts and side effects in read-only sessions.
 
