@@ -40,6 +40,7 @@ snapshot: $(MAC)
 
 verify: test build/matrix negative
 	./build/matrix
+	$(PYTHON) -I tests/native_cli.py
 	$(PYTHON) -I tools/snapshot.py $(MAC) >build/check.json
 	diff -u policy.json build/check.json
 
