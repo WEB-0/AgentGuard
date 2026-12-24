@@ -62,7 +62,7 @@ python3 agentguard.py --explain en send registered private 1
 python3 agentguard.py --batch --explain en < examples/requests.txt
 ```
 
-The [example](examples/requests.txt) returns allow, ask and deny, in that order. Give each independent scenario its own line with four space-separated fields. The CLI writes a JSON object per line. The exit code is 1 if anything was denied, 2 if any request needs review and none were denied, otherwise 0. You can combine `--batch` with `--native`.
+The [example](examples/requests.txt) returns allow, ask and deny, in that order. Give each independent scenario its own line with four fields separated by spaces or tabs. Use LF or CRLF between lines. Other control characters are rejected. The CLI writes a JSON object per line. The exit code is 1 if anything was denied, 2 if any request needs review and none were denied, otherwise 0. You can combine `--batch` with `--native`.
 
 Blank, non-ASCII and oversized lines (over 4,096 bytes including the newline) each produce one denial. An empty stream also returns a denial. This is a comparison tool. For parts of a single operation, aggregate the counts **before** passing a request to the engine.
 

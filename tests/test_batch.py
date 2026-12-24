@@ -56,3 +56,10 @@ class BatchPreview(unittest.TestCase):
             evaluate = Evaluator()
             self.assertEqual([evaluate(read), evaluate(read)], [("deny", "table_error")] * 2)
             load.assert_called_once()
+
+    def test_control_bytes_cannot_separate_fields(self):
+        bad = [b"read" + bytes([b]) + b"workspace public 1\n"
+               for b in (0, 11, 12, 13, 28, 29, 30, 31, 127)]
+        data = b"".join(bad) + b"read\tworkspace public 1\r\nread workspace public 1\r"
+        self.assertEqual([r["reason"] for r in batch(data)[1]],
+                         ["invalid_input"] * len(bad) + ["local", "invalid_input"])

@@ -161,7 +161,10 @@ def batch_requests(stream):
             while line and not line.endswith(b"\n"):
                 line = stream.readline(limit + 1)
             yield []
-        elif not line.isascii():
+            continue
+        if line.endswith(b"\n"):
+            line = line[:-2] if line.endswith(b"\r\n") else line[:-1]
+        if any(byte != 9 and not 32 <= byte <= 126 for byte in line):
             yield []
         else:
             yield line.decode("ascii").split()
