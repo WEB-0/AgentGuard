@@ -2,6 +2,7 @@
 """Offline preview of src/policy.rt using its generated decision table."""
 import hashlib
 import json
+import stat
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -9,15 +10,19 @@ from pathlib import Path
 
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
-USAGE = """usage: python3 agentguard.py [--native] [--explain en|ko] ACTION TARGET LABEL COUNT
-       python3 agentguard.py [--native] [--explain en|ko] [--stop-on-block] (--batch | --jsonl) < requests.txt
-       python3 agentguard.py [--native] --summary (--batch | --jsonl) < requests.txt
+USAGE = """usage: python3 agentguard.py [OPTIONS] ACTION TARGET LABEL COUNT
+       python3 agentguard.py [OPTIONS] (--batch | --jsonl) [--aggregate | --summary | --stop-on-block]
+  OPTIONS  --native   --read-only   --explain en|ko (except with --summary)
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
   TARGET   workspace | registered | outside
   LABEL    public | private | secret
   COUNT    1..255, in canonical decimal
-Batch takes one independent request per line, up to 4096 bytes including the newline.
+Streams take independent requests, one per line, up to 4096 bytes including the newline.
+  --aggregate      one decision for all parts of the same operation, total 1..255
+  --read-only      permit only in-scope reads, with no approval path for other actions
+  --summary        print counts only
+  --stop-on-block  stop after the first ask or deny
 Use trusted classifications only. This preview never executes the action."""
 
 
@@ -108,11 +113,31 @@ def native_path():
 ABI_VERSION = 1
 
 
+def require_native_artifact(path):
+    """Apply the same artifact checks before loading or distributing native code."""
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or not info.st_size:
+        raise ValueError("expected a regular nonempty native library")
+    try:
+        Path(f"{path}.axioms").lstat()
+    except FileNotFoundError:
+        return
+    raise ValueError("unexpected assumption sidecar")
+
+
+def inspection_result(action, result):
+    # Keep more specific denials, such as secret data or a scope violation.
+    if action != "read" and result[0] != "deny":
+        return "deny", "read_only"
+    return result
+
+
 class Native:
     """Explicit opt-in to the trusted, locally built library beside this script."""
 
     def __init__(self, path):
         import ctypes as c
+        require_native_artifact(path)
         self.lib = c.CDLL(str(path.resolve(strict=True)))
         version = self.lib.agentguard_abi_version
         version.argtypes = []
@@ -125,7 +150,23 @@ class Native:
             fn.argtypes = [arg] * 4
             fn.restype = c.c_uint8
 
-    def decide(self, request):
+    def _wide(self, symbol, *args):
+        # Earlier generation-1 builds may lack the optional helpers. Resolve
+        # them only when requested, with no fallback on a missing symbol.
+        import ctypes as c
+        fn = getattr(self.lib, symbol)
+        fn.argtypes = [c.c_uint64] * len(args)
+        fn.restype = c.c_uint8
+        return fn(*args)
+
+    def check_combination(self, left, right, expected):
+        label = self._wide("agentguard_join_label_checked", LABELS.index(left[0]) + 1,
+                           LABELS.index(right[0]) + 1)
+        count = self._wide("agentguard_add_count", left[1], right[1])
+        if (label, count) != (LABELS.index(expected[0]) + 1, expected[1]):
+            raise ValueError("inconsistent native aggregation")
+
+    def decide(self, request, *, read_only=False):
         action, target, label, count = request
         if type(count) is not int or not 1 <= count <= 255:
             raise ValueError("invalid count")
@@ -136,6 +177,12 @@ class Native:
         reason = RULES[self.lib.agentguard_rule(*codes)]
         if f"{effect} {reason}" not in ANSWERS:
             raise ValueError("inconsistent native result")
+        if read_only:
+            actual = self._wide("agentguard_read_only", *codes)
+            result = inspection_result(action, (effect, reason))
+            if actual != EFFECTS.index(result[0]):
+                raise ValueError("inconsistent native inspection result")
+            return result
         if mode:
             actual = EFFECTS[self.lib.agentguard_write(*codes[1:], mode)]
             if mode == 2 and effect != "deny" and actual == "ask":
@@ -148,24 +195,48 @@ class Native:
 class Evaluator:
     """Reuse the same policy for a sequence of independent, hypothetical calls."""
 
-    def __init__(self, native=False, table=TABLE):
+    def __init__(self, native=False, table=TABLE, *, read_only=False):
         self.native = native
+        self.read_only = read_only
         self.table = table
         self.backend = None
         self.failure = None
 
     def __call__(self, args):
-        request = parse_request(args, native=self.native)
-        if request is None:
+        return self.operation((args,))
+
+    def operation(self, records):
+        """Return one verdict. A valid prefix is never enough to authorize a call."""
+        if type(self.native) is not bool or type(self.read_only) is not bool:
             return "deny", "invalid_input"
-        if self.failure:
-            return self.failure
+        combined = None
         try:
-            if self.backend is None:
-                self.backend = Native(native_path()) if self.native else load_table(self.table)
+            for args in records:
+                request = parse_request(args, native=self.native)
+                if request is None:
+                    return "deny", "invalid_input"
+                if self.failure:
+                    return self.failure
+                if self.backend is None:
+                    self.backend = Native(native_path()) if self.native else load_table(self.table)
+                if combined is None:
+                    combined = request
+                    continue
+                if combined[:2] != request[:2]:
+                    return "deny", "mixed_operation"
+                total = combined[3] + request[3]
+                if total > 255:
+                    return "deny", "count_overflow"
+                label = max(combined[2], request[2], key=LABELS.index)
+                if self.native:
+                    self.backend.check_combination(combined[2:], request[2:], (label, total))
+                combined = (*combined[:2], label, total)
+            if combined is None:
+                return "deny", "invalid_input"
             if self.native:
-                return self.backend.decide(request)
-            return lookup(request, self.backend)
+                return self.backend.decide(combined, read_only=self.read_only)
+            result = lookup(combined, self.backend)
+            return inspection_result(combined[0], result) if self.read_only else result
         except (OSError, ImportError, AttributeError, IndexError, ValueError, RecursionError):
             self.failure = ("deny", "native_error" if self.native else "table_error")
             return self.failure
@@ -191,11 +262,21 @@ def typed_request(action, target, label, count):
     return [action, target, label, str(count)]
 
 
-def check(action: str, target: str, label: str, count: int, *, native: bool = False) -> Decision:
+def check(action: str, target: str, label: str, count: int, *,
+          native: bool = False, read_only: bool = False) -> Decision:
     """Evaluate one scenario. Only allow is truthy. Never execute the action."""
-    if type(native) is not bool:
+    evaluate = Evaluator(native, read_only=read_only)
+    return Decision(*evaluate(typed_request(action, target, label, count)))
+
+
+def check_parts(action: str, target: str, parts: list[tuple[str, int]] | tuple[tuple[str, int], ...],
+                *, native: bool = False, read_only: bool = False) -> Decision:
+    """Check one operation from a nonempty sequence of (label, count) pairs."""
+    if type(parts) not in (list, tuple):
         return Decision("deny", "invalid_input")
-    return Decision(*Evaluator(native)(typed_request(action, target, label, count)))
+    records = (typed_request(action, target, *part) if type(part) in (tuple, list) and len(part) == 2
+               else [] for part in parts)
+    return Decision(*Evaluator(native, read_only=read_only).operation(records))
 
 
 def preview(args, table=TABLE):
@@ -217,6 +298,14 @@ def json_request(line):
 
 
 def batch_requests(stream, *, jsonl=False):
+    try:
+        yield from _read_records(stream, jsonl=jsonl)
+    except (OSError, ValueError):
+        # A failed or closed input stream is not a successful end of input.
+        yield []
+
+
+def _read_records(stream, *, jsonl):
     # Bound memory and discard the entire tail of an oversized line. It must
     # never become another request, even if the tail looks like valid input.
     limit = 4096
@@ -245,6 +334,10 @@ EXPLANATIONS = {
                     "보내기 전에 공개할 내용과 수신자를 확인하고 승인하세요."),
     "review_payment": ("Check the payee and amount before approval.", "결제처와 금액을 확인하고 승인하세요."),
     "review_replace": ("Review the original before replacing it.", "덮어쓰기 전에 원본을 확인하고 승인하세요."),
+    "read_only": ("This session permits reads only.", "이 세션에서는 읽기만 허용됩니다."),
+    "mixed_operation": ("All parts must have the same action and target.",
+                        "한 작업으로 묶으려면 작업 종류와 대상이 모두 같아야 합니다."),
+    "count_overflow": ("The combined count exceeds 255.", "한 작업의 전체 건수가 255건을 넘습니다."),
     "scope": ("This target is outside the permitted scope for this action.",
               "이 작업에 허용된 대상이 아닙니다."),
     "secret_data": ("This policy blocks all operations on secret data.", "비밀 데이터에 대한 작업은 모두 차단합니다."),
@@ -272,36 +365,36 @@ def main(args):
     if args in (["--help"], ["-h"]):
         print(USAGE, file=sys.stderr)
         return 64
-    native = False
-    summary = False
-    stop = False
+    flags = set()
     batch = None
+    mode = None
     language = None
     while args:
-        if args[0] == "--native" and not native:
-            native = True
-            args = args[1:]
-        elif args[0] == "--stop-on-block" and not stop:
-            stop = True
-            args = args[1:]
-        elif args[0] == "--summary" and not summary:
-            summary = True
-            args = args[1:]
+        if args[0] in ("--native", "--read-only") and args[0] not in flags:
+            flags.add(args[0])
+        elif args[0] in ("--summary", "--stop-on-block", "--aggregate") and not mode:
+            mode = args[0]
         elif args[0] in ("--batch", "--jsonl") and not batch:
             batch = args[0]
-            args = args[1:]
         elif (args[0] == "--explain" and language is None
               and len(args) >= 2 and args[1] in ("en", "ko")):
             language = args[1]
-            args = args[2:]
+            args = args[1:]
         else:
             break
-    evaluate = Evaluator(native)
-    if batch and not args and not (summary and (language or stop)):
+        args = args[1:]
+    evaluate = Evaluator("--native" in flags, read_only="--read-only" in flags)
+    summary = mode == "--summary"
+    if batch and not args and not (summary and language):
+        records = batch_requests(sys.stdin.buffer, jsonl=batch == "--jsonl")
+        if mode == "--aggregate":
+            result = evaluate.operation(records)
+            sys.stdout.buffer.write(encode(result, language))
+            return EXIT[result[0]]
         status = None
         decisions = dict.fromkeys(EXIT, 0)
         reasons = Counter()
-        for tokens in batch_requests(sys.stdin.buffer, jsonl=batch == "--jsonl"):
+        for tokens in records:
             result = evaluate(tokens)
             if summary:
                 decisions[result[0]] += 1
@@ -309,7 +402,7 @@ def main(args):
             else:
                 sys.stdout.buffer.write(encode(result, language))
                 sys.stdout.buffer.flush()
-                if stop and result[0] != "allow":
+                if mode == "--stop-on-block" and result[0] != "allow":
                     return EXIT[result[0]]
             # CLI exit numbers are not ordered by severity. A denial wins.
             if status in (None, 0) or result[0] == "deny":
@@ -323,7 +416,7 @@ def main(args):
         if status is not None:
             return status
     # Empty input and conflicting arguments cannot report success.
-    result = ("deny", "invalid_input") if batch or summary or stop else evaluate(args)
+    result = ("deny", "invalid_input") if batch or mode else evaluate(args)
     sys.stdout.buffer.write(encode(result, language))
     return EXIT[result[0]]
 

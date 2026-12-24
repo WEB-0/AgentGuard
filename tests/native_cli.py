@@ -10,6 +10,46 @@ CLI = Path(__file__).resolve().parents[1] / "agentguard.py"
 
 
 class NativeCLI(unittest.TestCase):
+    def test_native_and_preview_agree_on_inspection(self):
+        from itertools import product
+        sys.path.insert(0, str(CLI.parent))
+        from agentguard import ACTIONS, TARGETS, LABELS, Evaluator
+
+        native = Evaluator(native=True, read_only=True)
+        preview = Evaluator(read_only=True)
+        for a, t, label, n in product(ACTIONS, TARGETS, LABELS, range(1, 256)):
+            args = [a, t, label, str(n)]
+            self.assertEqual(native(args), preview(args), args)
+
+    def test_aggregation_agrees_with_two_part_rattle_entry_point(self):
+        import ctypes as c
+        from itertools import product
+        sys.path.insert(0, str(CLI.parent))
+        from agentguard import ACTIONS, TARGETS, LABELS, EFFECTS, Evaluator, Native, native_path
+
+        decide = Native(native_path()).lib.agentguard_decide_parts
+        decide.argtypes = [c.c_uint64] * 6
+        decide.restype = c.c_uint8
+        sizes = (1, 2, 3, 127, 128, 254, 255)
+        native, preview = Evaluator(native=True), Evaluator()
+        for a, t, l, r, m, n in product(ACTIONS, TARGETS, LABELS, LABELS, sizes, sizes):
+            parts = [[a, t, l, str(m)], [a, t, r, str(n)]]
+            result = native.operation(parts)
+            self.assertEqual(result, preview.operation(parts), parts)
+            effect = decide(ACTIONS.index(a) + 1, TARGETS.index(t) + 1,
+                            LABELS.index(l) + 1, m, LABELS.index(r) + 1, n)
+            self.assertEqual(result[0], EFFECTS[effect], parts)
+
+    def test_native_write_modes_in_restricted_sessions(self):
+        for mode in ("create", "replace"):
+            row = f"{mode} workspace private 1\n"
+            for flags, status, reason in ((["--read-only"], 1, "read_only"),
+                                          ([], 2, "review_replace" if mode == "replace" else "review_writes")):
+                proc = subprocess.run([sys.executable, "-I", CLI, "--native", "--batch", "--aggregate", *flags],
+                                      input=row * 2, text=True, capture_output=True, timeout=10)
+                self.assertEqual(proc.returncode, status, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout)["reason"], reason)
+
     def test_documented_native_examples(self):
         sys.path.insert(0, str(CLI.parent / "tests"))
         from test_docs import check_examples

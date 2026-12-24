@@ -67,6 +67,15 @@ assert result.decision == "ask" and not result.allowed
 
 Pass an integer from 1 to 255. Only an allow is truthy. Inspect `result.reason` for the stable code. Set `native=True` to require the compiled policy.
 
+### Inspect without changing anything
+
+Use `--read-only` or `check(..., read_only=True)` to restrict a session to public or private workspace reads. Actions that normally ask for approval or allow a change now return `deny / read_only`. Existing denials keep their specific reason. The host must enforce read-only permissions too.
+
+```sh
+python3 agentguard.py --read-only write workspace private 1
+# {"decision":"deny","reason":"read_only"}
+```
+
 ### Compare scenarios in one run
 
 ```sh
@@ -75,13 +84,33 @@ python3 agentguard.py --batch --explain en < examples/requests.txt
 
 The [example](examples/requests.txt) returns allow, ask and deny, in that order. Give each independent scenario its own line with four fields separated by spaces or tabs. Use LF or CRLF between lines. Other control characters are rejected. The CLI writes a JSON object per line. The exit code is 1 if anything was denied, 2 if any request needs review and none were denied, otherwise 0. You can combine `--batch` with `--native`.
 
-Blank, non-ASCII and oversized lines (over 4,096 bytes including the newline) each produce one denial. An empty stream also returns a denial. This is a comparison tool. For parts of a single operation, aggregate the counts **before** passing a request to the engine.
+Blank, non-ASCII and oversized lines (over 4,096 bytes including the newline) each produce one denial. An empty stream also returns a denial. For parts of a single operation use [aggregation](#one-operation-in-several-parts).
 
 For [JSON Lines](examples/requests.jsonl), run `python3 agentguard.py --jsonl < examples/requests.jsonl`. Each line must contain exactly `action`, `target`, `label` and an integer `count`. Extra fields, duplicate keys, booleans and quoted counts are rejected. The same line limits and exit codes apply.
 
 Add `--summary` to either input format for one report with `total`, `decisions` and `reasons`. It keeps counts only and uses the same exit codes. Empty input yields zero counts, an `invalid_input` error and exit 1. Omit `--explain` in this mode.
 
 For a pipeline that must pause on review, add `--stop-on-block` to `--batch` or `--jsonl`. Output ends with the first ask (exit 2) or denial (exit 1). Later lines are unevaluated. This option cannot be combined with `--summary`.
+
+### One operation in several parts
+
+Suppose a file manager collects two groups of files for a single delete. With `--batch` alone, each line asks for review. Add `--aggregate` to get one decision covering both files.
+
+```sh
+printf 'delete workspace public 1\ndelete workspace private 1\n' | python3 agentguard.py --batch --aggregate
+# {"decision":"deny","reason":"bulk_delete"}
+```
+
+```python
+from agentguard import check_parts
+
+result = check_parts("delete", "workspace", [("public", 1), ("private", 1)])
+assert result.reason == "bulk_delete"
+```
+
+Use `--batch` or `--jsonl` for one complete operation. The evaluator adds counts and uses the most restrictive label. It can reject bad input early and waits for EOF before allowing or requesting review. A malformed part, a different action or target (`mixed_operation`), or a total above 255 (`count_overflow`) denies the whole operation. Omit `--summary` and `--stop-on-block` here.
+
+The host must check that every part refers to the same actual target and that all parts arrived. Two recipients can both be classified as `registered`. The engine cannot distinguish them or detect a truncated stream ending at a valid record.
 
 ### Try the compiled policy
 
@@ -95,6 +124,8 @@ python3 agentguard.py --native replace workspace private 1
 ```
 
 The two extra actions use the [write API](#protecting-originals). The CLI only evaluates hypothetical requests.
+
+Both new modes support `--native`. The CLI checks totals and labels against the Rattle composition helpers and uses `agentguard_read_only` for inspection. Missing helpers or inconsistent results cause `native_error`. The loader rejects symbolic links to the library, empty files and adjacent `.axioms` files, including dangling links. Use a trusted build directory.
 
 ## Policy
 

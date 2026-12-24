@@ -21,6 +21,14 @@ Use the full count for one operation. See SECURITY.md before integrating.
 두 예시 파일 모두 차단 사례가 있어 종료 코드는 1입니다. 각 줄은 독립된 요청입니다.
 한 작업의 건수는 먼저 합산하세요. 연동 전에 SECURITY.md를 읽으세요.
 
+For one operation, use --aggregate with --batch or --jsonl. Check the actual
+target and completeness in the host. Add --read-only to permit reads only.
+한 작업을 여러 줄로 입력하려면 --batch 또는 --jsonl에 --aggregate를 추가하세요.
+호스트가 실제 대상과 누락 여부를 확인해야 합니다. 읽기만 허용하려면 --read-only를 쓰세요.
+
+    printf 'delete workspace public 1\ndelete workspace private 1\n' | python3 agentguard.py --batch --aggregate
+    python3 agentguard.py --read-only write workspace private 1
+
 Apple Silicon build only / macos-arm64 패키지 전용
 
 Load native code only from a trusted copy. This build is ad hoc signed and

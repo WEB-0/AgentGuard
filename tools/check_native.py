@@ -8,14 +8,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from agentguard import native_path
+from agentguard import native_path, require_native_artifact
 
 
 def check_library(lib):
-    if lib.is_symlink() or not lib.is_file() or not lib.stat().st_size:
-        raise SystemExit("Expected a nonempty native library under build/")
-    if os.path.lexists(f"{lib}.axioms"):
-        raise SystemExit("Unexpected assumption sidecar")
+    try:
+        require_native_artifact(lib)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 def main():
