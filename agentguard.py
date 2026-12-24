@@ -14,29 +14,68 @@ USAGE = """usage: python3 agentguard.py ACTION TARGET LABEL COUNT
 Use trusted classifications only. This preview never executes the action."""
 
 
-def preview(args, table=TABLE):
-    if len(args) != 4:
-        return "deny", "invalid_input"
-    *names, count = args
-    if not all(s.isascii() and s.isalpha() for s in names):
-        return "deny", "invalid_input"
-    if (not count.isascii() or not count.isdecimal() or len(count) > 3
+ACTIONS = ("read", "write", "delete", "send", "pay")
+TARGETS = ("workspace", "registered", "outside")
+LABELS = ("public", "private", "secret")
+KEYS = {f"{a} {t} {l}" for a in ACTIONS for t in TARGETS for l in LABELS}
+ANSWERS = {
+    "allow local", "ask review_writes", "ask review_delete", "ask review_send",
+    "ask review_payment", "deny scope", "deny secret_data", "deny bulk_delete",
+    "deny private_send", "deny bulk_remote",
+}
+
+
+def unique_rows(pairs):
+    rows = dict(pairs)
+    if len(rows) != len(pairs):
+        raise ValueError("duplicate key")
+    return rows
+
+
+def load_table(path):
+    # Only a complete v1 table can be used. No policy decisions live in the parser.
+    with path.open("rb") as stream:
+        raw = stream.read(16385)
+    if len(raw) > 16384:
+        raise ValueError("oversized table")
+    rows = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_rows)
+    if not isinstance(rows, dict) or rows.keys() != KEYS:
+        raise ValueError("unexpected keys")
+    for row in rows.values():
+        if (not isinstance(row, list) or len(row) != 2
+                or any(not isinstance(cell, str) or cell not in ANSWERS for cell in row)):
+            raise ValueError("invalid answer")
+    return rows
+
+
+def parse_request(args):
+    if (not isinstance(args, (tuple, list)) or len(args) != 4
+            or not all(isinstance(s, str) for s in args)):
+        return None
+    action, target, label, count = args
+    if action not in ACTIONS or target not in TARGETS or label not in LABELS:
+        return None
+    if (len(count) > 3 or not count.isascii() or not count.isdecimal()
             or count.startswith("0") or int(count) > 255):
+        return None
+    return action, target, label, int(count)
+
+
+def lookup(request, rows):
+    action, target, label, count = request
+    decision, reason = rows[f"{action} {target} {label}"][count > 1].split()
+    return decision, reason
+
+
+def preview(args, table=TABLE):
+    request = parse_request(args)
+    if request is None:
         return "deny", "invalid_input"
     try:
-        rows = json.loads(table.read_text(encoding="utf-8"))
-        key = " ".join(names)
-        if key not in rows:
-            return "deny", "invalid_input"
-        row = rows[key]
-        if not isinstance(row, list) or len(row) != 2:
-            return "deny", "table_error"
-        decision, reason = row[int(count) > 1].split()
-        if decision in EXIT and reason.isascii() and reason.replace("_", "").isalpha():
-            return decision, reason
-    except (OSError, ValueError, AttributeError, TypeError, KeyError):
-        pass
-    return "deny", "table_error"
+        rows = load_table(table)
+    except (OSError, ValueError, RecursionError):
+        return "deny", "table_error"
+    return lookup(request, rows)
 
 
 if __name__ == "__main__":
