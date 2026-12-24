@@ -2,11 +2,15 @@
 import argparse
 import hashlib
 import re
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from agentguard import require_native_artifact
+
 COMMON = ("LICENSE", "SECURITY.md", "agentguard.py", "policy.json",
           "examples/requests.txt", "examples/requests.jsonl", "packaging/README.txt")
 NATIVE = ("build/libagentguard.dylib", "include/agentguard.h", "examples/review.c")
@@ -24,6 +28,7 @@ def member_name(source):
 
 
 def package(root, output, version):
+    require_native_artifact(root / "build/libagentguard.dylib")
     output.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
         stage = Path(folder)

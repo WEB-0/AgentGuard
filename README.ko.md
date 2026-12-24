@@ -64,6 +64,15 @@ python3 agentguard.py --explain ko send registered private 1
 
 `from agentguard import check`로 가져온 뒤 `result = check("delete", "workspace", "private", 1)`처럼 건수를 정수로 넘기세요. 이 예에서 `result.decision`은 `ask`이고 `result.allowed`는 거짓입니다. `result.reason`은 사유 코드입니다. 컴파일된 정책을 쓰려면 `native=True`를 추가하세요.
 
+### 읽기 전용으로 검사하기
+
+CLI에서 `--read-only`를 붙이거나 Python에서 `check(..., read_only=True)`를 쓰면 작업 폴더의 공개·비공개 자료 읽기만 허용합니다. 평소 승인할 수 있던 삭제나 전송도 바로 차단합니다. 기존에 차단되던 요청은 원래 사유가 표시됩니다. 실제 파일 권한도 호스트에서 제한하세요.
+
+```sh
+python3 agentguard.py --read-only write workspace private 1
+# {"decision":"deny","reason":"read_only"}
+```
+
 ### 여러 사례 한 번에 비교하기
 
 ```sh
@@ -72,7 +81,7 @@ python3 agentguard.py --batch --explain ko < examples/requests.txt
 
 [예시 파일](examples/requests.txt)을 실행하면 허용, 승인 필요, 차단 순으로 한 줄씩 결과가 나옵니다. 독립된 사례마다 한 줄에 네 항목을 공백이나 탭으로 구분해 적으세요. 줄바꿈은 LF와 CRLF를 지원하며 다른 제어 문자는 거부합니다. 하나라도 차단되면 종료 코드는 1, 차단 없이 승인 요청이 있으면 2, 전부 허용되면 0입니다. `--native`와 함께 쓸 수 있습니다.
 
-빈 입력, 빈 줄, ASCII 이외 문자가 있는 줄, 줄바꿈을 포함해 4,096바이트를 초과하는 줄은 차단합니다. 한 작업을 여러 줄로 나눠 쓰면 서로 독립된 요청으로 처리됩니다. 같은 작업에 속한 항목은 입력 전에 건수를 합산하세요.
+빈 입력, 빈 줄, ASCII 이외 문자가 있는 줄, 줄바꿈을 포함해 4,096바이트를 초과하는 줄은 차단합니다. 기본적으로 각 줄은 독립된 요청입니다. 한 작업을 여러 줄로 나눠 입력한다면 아래처럼 `--aggregate`를 사용하세요.
 
 [JSON Lines 예시](examples/requests.jsonl)는 `python3 agentguard.py --jsonl < examples/requests.jsonl`로 실행하세요. 줄마다 `action`, `target`, `label`, 정수 `count`만 받습니다. 키 중복, 추가 필드, 참·거짓, 문자열 건수는 차단합니다. 줄 길이 제한과 종료 코드는 같습니다.
 
@@ -80,9 +89,31 @@ python3 agentguard.py --batch --explain ko < examples/requests.txt
 
 승인이 필요할 때 멈추려면 `--batch`나 `--jsonl`에 `--stop-on-block`을 추가하세요. 처음으로 승인 필요(종료 코드 2) 또는 차단(1)이 나온 줄까지 출력하고 이후 줄은 검사하지 않습니다. `--summary`와 함께 쓸 수 없습니다.
 
+### 한 작업을 여러 묶음으로 입력하기
+
+파일 두 개를 한 번에 지우는데 각 파일이 한 줄씩 들어오는 경우를 생각해 보세요. `--batch`만 쓰면 한 건씩 두 번 승인을 요청합니다. `--aggregate`를 붙이면 두 건을 합산해 한 번만 판정합니다.
+
+```sh
+printf 'delete workspace public 1\ndelete workspace private 1\n' | python3 agentguard.py --batch --aggregate
+# {"decision":"deny","reason":"bulk_delete"}
+```
+
+```python
+from agentguard import check_parts
+
+result = check_parts("delete", "workspace", [("public", 1), ("private", 1)])
+assert result.reason == "bulk_delete"
+```
+
+`--batch`와 `--jsonl` 모두 지원합니다. 가장 엄격한 데이터 등급을 적용하고 입력이 끝나기 전에는 허용이나 승인 요청을 내보내지 않습니다. 잘못된 줄이 있거나, 작업 종류나 대상이 다르거나(`mixed_operation`), 총 255건을 넘으면(`count_overflow`) 전체를 차단합니다. `--summary`, `--stop-on-block`과 함께 쓸 수 없습니다.
+
+두 수신자가 모두 `registered`여도 같은 사람인지는 알 수 없습니다. 실제 대상이 같은지, 빠진 묶음은 없는지 호스트에서 확인하세요.
+
 ### Rattle로 직접 판정하기
 
-현재 CLI는 라이브러리의 `agentguard_abi_version()` 값을 검사합니다. v0.2.0 이전 버전과 v0.2.0에는 이 함수가 없으므로 최신 소스에서 다시 빌드하세요.
+현재 CLI는 라이브러리의 `agentguard_abi_version()` 값을 검사합니다. v0.2.0 이하 버전에는 이 함수가 없으므로 최신 소스에서 다시 빌드하세요.
+
+`--native`를 함께 쓰면 합산한 건수와 등급을 Rattle 함수로 대조하고, 읽기 전용 판정에 `agentguard_read_only`를 사용합니다. 필요한 함수가 없거나 결과가 다르면 `native_error`로 차단합니다. 라이브러리가 심볼릭 링크이거나 빈 파일인 경우, 옆에 `.axioms` 파일이나 해당 이름의 링크가 있는 경우에도 불러오지 않습니다.
 
 Apple Silicon Mac에서 신뢰하는 소스의 `make prove`를 실행한 뒤 아래 두 명령을 비교해 보세요. `--native`는 로컬 빌드의 라이브러리를 불러옵니다. 로드에 실패하면 `native_error`로 차단합니다. 실제 파일은 만들거나 수정하지 않습니다.
 
@@ -107,8 +138,6 @@ ARM64 Linux에서 교차 컴파일한 파일을 검사하려면 같은 소스 �
 Apple Silicon에서 `make package`를 실행하면 검증을 거쳐 `build/packages/`에 미리보기와 macOS용 ZIP 파일, `SHA256SUMS`를 만듭니다. 압축을 풀어 CLI와 C 예제도 실행합니다. 재빌드 전에 같은 버전으로 `make check-packages`를 실행하면 배포 파일만 다시 검사합니다. GitHub에 게시하지 않습니다.
 
 두 묶음이 같은 대상에 대한 한 작업이면 `agentguard_decide_parts`로 건수를 합산하고 더 엄격한 등급을 적용할 수 있습니다. 예를 들어 한 건씩 두 묶음을 지우면 일괄 삭제로 차단됩니다. 두 묶음의 작업 종류나 대상이 다르면 이 함수를 사용하지 마세요.
-
-읽기 전용 세션에서는 `agentguard_read_only`에 실제 요청의 작업 코드를 넘기세요. 작업 폴더 안의 공개·비공개 자료 1~255건 읽기만 허용합니다. 호스트의 파일 권한도 읽기 전용으로 설정하세요.
 
 ## 사용할 때 주의할 점
 

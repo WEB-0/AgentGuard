@@ -50,6 +50,9 @@ def smoke(folder, native):
     cli("--batch", 1, [("allow", "local"), ("ask", "review_delete"), ("deny", "private_send")],
         (folder / "examples/requests.txt").read_bytes())
     mode = "--native " if native else ""
+    cli(mode + "--batch --aggregate", 1, [("deny", "bulk_delete")],
+        b"delete workspace public 1\ndelete workspace private 1\n")
+    cli(mode + "--read-only write workspace private 1", 1, [("deny", "read_only")])
     cli(mode + "--jsonl --explain ko", 1,
         [("allow", "local"), ("ask", "review_delete"), ("deny", "secret_data")],
         (folder / "examples/requests.jsonl").read_bytes())

@@ -39,6 +39,11 @@ class VerifiedBuild(unittest.TestCase):
                 build(path, ["prover"])
             run.assert_not_called()
             sidecar.unlink()
+            sidecar.symlink_to("missing")
+            with patch("subprocess.run") as run, self.assertRaises(SystemExit):
+                build(path, ["prover"])
+            run.assert_not_called()
+            sidecar.unlink()
 
             def run_command(args, check):
                 if args[0] == "prover":

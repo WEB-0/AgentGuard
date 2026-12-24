@@ -35,6 +35,11 @@ class Packages(unittest.TestCase):
                     self.assertEqual("build/libagentguard.dylib" in names, "macos-arm64" in name)
             with self.assertRaises(ValueError):
                 package(root, output, "../bad")
+            sidecar = root / "build/libagentguard.dylib.axioms"
+            sidecar.symlink_to("missing")
+            with self.assertRaisesRegex(ValueError, "sidecar"):
+                package(root, output, "dev")
+            sidecar.unlink()
             (root / "LICENSE").unlink()
             with self.assertRaises(ValueError):
                 package(root, output, "dev")
