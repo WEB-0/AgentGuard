@@ -31,6 +31,33 @@ const BULK_REMOTE: u8 = 10;
 #[unsafe(no_mangle)]
 pub extern "C" fn agentguard_rule(action: u8, target: u8, label: u8, count: u8) -> u8
     ensures known { result ≤ 10 }
+    // Pin the audit reason as well as the decision. Invalid inputs take
+    // precedence over secret data, then scope, then action-specific denials.
+    ensures invalid_input {
+        (result ≡ 0) ↔ ((action ≡ 0) ⊎ (5 < action) ⊎ (target ≡ 0) ⊎ (3 < target)
+            ⊎ (label ≡ 0) ⊎ (3 < label) ⊎ (count ≡ 0))
+    }
+    ensures scope_reason {
+        (result ≡ 6) ↔ (
+            (1 ≤ label) × (label ≤ 2) × (1 ≤ count) ×
+            (((1 ≤ action) × (action ≤ 3) × (2 ≤ target) × (target ≤ 3))
+             ⊎ ((4 ≤ action) × (action ≤ 5) × ((target ≡ 1) ⊎ (target ≡ 3))))
+        )
+    }
+    ensures secret_reason {
+        (result ≡ 7) ↔ ((1 ≤ action) × (action ≤ 5) × (1 ≤ target) × (target ≤ 3)
+            × (label ≡ 3) × (1 ≤ count))
+    }
+    ensures bulk_delete_reason {
+        (result ≡ 8) ↔ ((action ≡ 3) × (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (2 ≤ count))
+    }
+    ensures private_send_reason {
+        (result ≡ 9) ↔ ((action ≡ 4) × (target ≡ 2) × (label ≡ 2) × (1 ≤ count))
+    }
+    ensures bulk_remote_reason {
+        (result ≡ 10) ↔ ((target ≡ 2) × (2 ≤ count)
+            × (((action ≡ 4) × (label ≡ 1)) ⊎ ((action ≡ 5) × (1 ≤ label) × (label ≤ 2))))
+    }
     ensures allow_exactly {
         (result ≡ 1) ↔ (
             (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count)

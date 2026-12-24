@@ -82,7 +82,7 @@ The engine has no path resolver, classifier, state across calls or sandbox. It c
 
 ## Verification
 
-The [contracts](src/policy.rt) specify exactly when a request can be allowed or sent for review. They cover every byte value without input preconditions. The [AnTT proof configuration](proofs/Lib.antt) uses the integer tactic. The build runs both `theorem` and `verdict`.
+The [contracts](src/policy.rt) specify exactly when each decision and reason can occur. When multiple denial rules apply, malformed inputs take precedence, followed by secret data, scope and action-specific checks. They cover every byte value without input preconditions. The [AnTT proof configuration](proofs/Lib.antt) uses the integer tactic. The build runs both `theorem` and `verdict`.
 
 Use Apple Silicon macOS 15+, Python 3.11+, Git, make and the Xcode Command Line Tools. The first native build downloads the checksum-pinned [community compiler and matching logic](https://github.com/xymoxy/rattle/tree/23e1d86d50aeb44bf79bbd6028bfda08609e6bea/rattle/bootstrap/macos) into `.toolchain/`. Review [the bootstrap script](tools/bootstrap.sh) before running third-party tools.
 
@@ -90,7 +90,7 @@ Use Apple Silicon macOS 15+, Python 3.11+, Git, make and the Xcode Command Line 
 | --- | --- |
 | `make test` | Check all 11,475 named requests against an independent [policy test](tests/test_policy.py) and run CLI tests without the compiler |
 | `make prove` | Check contracts and build `build/libagentguard.dylib` |
-| `make verify` | Run the preview tests, native boundary checks, six negative proof tests and snapshot comparison |
+| `make verify` | Run the preview tests, native boundary checks, negative proof tests and snapshot comparison |
 | `make full` | Also run the C harness over every possible four-byte request |
 | `make linux` | Cross-compile `build/libagentguard.so` for ARM64 Linux from macOS |
 

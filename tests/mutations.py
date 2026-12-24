@@ -6,6 +6,7 @@ from pathlib import Path
 
 # Each pair changes the implementation only, keeping its contracts intact.
 FAULTS = {
+    "wrong_audit_reason": ("        PRIVATE_SEND\n", "        BULK_REMOTE\n", "private_send_reason"),
     "mass_deletion": ("{ BULK_DELETE }", "{ LOCAL }", "no_bulk_delete"),
     "secret_leak": ("        SENSITIVE\n", "        REVIEW_SEND\n", "no_secrets"),
     "silent_payment": ("        REVIEW_PAYMENT\n", "        LOCAL\n", "review_payment"),
