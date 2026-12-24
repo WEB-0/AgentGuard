@@ -164,6 +164,8 @@ Use Apple Silicon macOS 15+, Python 3.11+, Git, make and the Xcode Command Line 
 
 To check an existing build on Apple Silicon or ARM64 Linux, place the trusted matching library under `build/` in the same source revision. Run `make check-native` with Python 3.11+ and a C17 compiler. This runs the boundary matrix, native CLI and table comparison without fetching Rattle or redoing the proof. Use a clean loader environment.
 
+Run `make package` on Apple Silicon to verify and stage the preview and macOS ZIPs with `SHA256SUMS` under `build/packages/`. The default label is `dev`. Use `VERSION=X.Y.Z` with numeric components for a versioned build. The ZIP metadata is fixed for repeatability with identical inputs. This target does not publish a release.
+
 After an intentional policy change, update the independent [test matrix](tests/matrix.c) and run `make snapshot` to regenerate the preview. Review the diff, refresh `TABLE_SHA256` in the script using `table_digest` on the regenerated JSON and repeat `make full`.
 
 Tests cover 25,700 write-mode cases, 171,500 two-part cases, every byte pair for composition and oversized inputs. The documentation tests check examples in English and Korean against actual CLI output. The negative suite also checks an incorrect denial reason and a silent overwrite. The four-byte exhaustive sweep applies to the original rule and decision functions.
