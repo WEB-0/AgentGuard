@@ -7,11 +7,13 @@ from pathlib import Path
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
 USAGE = """usage: python3 agentguard.py [--native] [--explain en|ko] ACTION TARGET LABEL COUNT
+       python3 agentguard.py [--native] [--explain en|ko] --batch < requests.txt
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
   TARGET   workspace | registered | outside
   LABEL    public | private | secret
   COUNT    1..255, in canonical decimal
+Batch takes one independent request per line, up to 4096 bytes including the newline.
 Use trusted classifications only. This preview never executes the action."""
 
 
@@ -69,17 +71,6 @@ def lookup(request, rows):
     return decision, reason
 
 
-def preview(args, table=TABLE):
-    request = parse_request(args)
-    if request is None:
-        return "deny", "invalid_input"
-    try:
-        rows = load_table(table)
-    except (OSError, ValueError, RecursionError):
-        return "deny", "table_error"
-    return lookup(request, rows)
-
-
 # Reason codes have the same order as enum ag_rule in include/agentguard.h.
 RULES = ("invalid_input", "local", "review_writes", "review_delete", "review_send",
          "review_payment", "scope", "secret_data", "bulk_delete", "private_send", "bulk_remote")
@@ -127,14 +118,53 @@ class Native:
         return effect, reason
 
 
+class Evaluator:
+    """Reuse the same policy for a sequence of independent, hypothetical calls."""
+
+    def __init__(self, native=False, table=TABLE):
+        self.native = native
+        self.table = table
+        self.backend = None
+        self.failure = None
+
+    def __call__(self, args):
+        request = parse_request(args, native=self.native)
+        if request is None:
+            return "deny", "invalid_input"
+        if self.failure:
+            return self.failure
+        try:
+            if self.backend is None:
+                self.backend = Native(native_path()) if self.native else load_table(self.table)
+            if self.native:
+                return self.backend.decide(request)
+            return lookup(request, self.backend)
+        except (OSError, ImportError, AttributeError, IndexError, ValueError, RecursionError):
+            self.failure = ("deny", "native_error" if self.native else "table_error")
+            return self.failure
+
+
+def preview(args, table=TABLE):
+    return Evaluator(table=table)(args)
+
+
 def native_preview(args):
-    request = parse_request(args, native=True)
-    if request is None:
-        return "deny", "invalid_input"
-    try:
-        return Native(native_path()).decide(request)
-    except (OSError, ImportError, AttributeError, IndexError, ValueError):
-        return "deny", "native_error"
+    return Evaluator(native=True)(args)
+
+
+def batch_requests(stream):
+    # Bound memory and discard the entire tail of an oversized line. It must
+    # never become another request, even if the tail looks like valid input.
+    limit = 4096
+    while line := stream.readline(limit + 1):
+        if len(line) > limit:
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(limit + 1)
+            yield []
+        elif not line.isascii():
+            yield []
+        else:
+            yield line.decode("ascii").split()
 
 
 # Explanations are fixed text. Never include caller-provided data in diagnostics.
@@ -174,10 +204,14 @@ def main(args):
         print(USAGE, file=sys.stderr)
         return 64
     native = False
+    batch = False
     language = None
     while args:
         if args[0] == "--native" and not native:
             native = True
+            args = args[1:]
+        elif args[0] == "--batch" and not batch:
+            batch = True
             args = args[1:]
         elif (args[0] == "--explain" and language is None
               and len(args) >= 2 and args[1] in ("en", "ko")):
@@ -185,7 +219,20 @@ def main(args):
             args = args[2:]
         else:
             break
-    result = native_preview(args) if native else preview(args)
+    evaluate = Evaluator(native)
+    if batch and not args:
+        status = None
+        for tokens in batch_requests(sys.stdin.buffer):
+            result = evaluate(tokens)
+            sys.stdout.buffer.write(encode(result, language))
+            sys.stdout.buffer.flush()
+            # CLI exit numbers are not ordered by severity. A denial wins.
+            if status in (None, 0) or result[0] == "deny":
+                status = EXIT[result[0]]
+        if status is not None:
+            return status
+    # Empty input and conflicting arguments cannot report success.
+    result = ("deny", "invalid_input") if batch else evaluate(args)
     sys.stdout.buffer.write(encode(result, language))
     return EXIT[result[0]]
 

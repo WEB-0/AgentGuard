@@ -1,0 +1,3 @@
+read workspace private 1
+delete workspace private 1
+send registered private 1
