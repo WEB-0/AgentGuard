@@ -7,6 +7,12 @@ from pathlib import Path
 
 # Each pair changes the implementation only, keeping its contracts intact.
 FAULTS = {
+    "wrong_wide_reason": ("return INVALID;", "return LOCAL;", "invalid_wide"),
+    "ignore_amount_limit": ("amount == 0 || amount > limit", "amount == 0", "payment_review"),
+    "automatic_payment": ("amount > limit { return 0; }",
+                          "amount > limit { return 1; }", "never_pay"),
+    "reject_exact_limit": ("amount == 0 || amount > limit",
+                           "amount == 0 || amount >= limit", "payment_review"),
     "oversized_allow": ("label > 255 || count > 255 {\n        return 0;",
                         "label > 255 || count > 255 {\n        return 1;", "oversized"),
     "revive_overflow": ("if total > 255 { 0 }", "if total > 255 { 1 }", "invalid_total"),
