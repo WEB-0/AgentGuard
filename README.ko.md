@@ -58,7 +58,7 @@ python3 agentguard.py send registered private 1
 - 판정 규칙은 [Rattle 소스](src/policy.rt)에 있습니다. Python 미리보기는 실제 라이브러리에서 추출한 [판정표](policy.json)를 읽습니다. 표를 만들 때 이름이 정의된 입력 조합 11,475개를 모두 실행합니다.
 - Rattle 함수 5개의 계약을 AnTT로 확인했습니다. 예를 들어 대량 삭제를 허용하거나 결제를 자동 승인하도록 구현을 바꾸면 증명이 실패합니다. 이런 [오류 6가지](tests/mutations.py)를 자동으로 검사합니다.
 - Apple Silicon Mac에서 네 바이트로 만들 수 있는 4,294,967,296가지 입력을 전부 실행했습니다. [별도로 작성한 기대값](tests/matrix.c)과 판정 및 사유가 모두 일치했습니다. 이 수에는 정의되지 않은 코드가 포함됩니다.
-- `make test`는 미리보기를 검사합니다. Apple Silicon macOS 15 이상에서 Python 3.11+, Git, make, Xcode 명령줄 도구를 준비하고 `make full`을 실행하면 고정된 버전의 커뮤니티 컴파일러를 받아 증명과 전체 검사를 다시 실행합니다. ARM64 Linux 라이브러리는 교차 컴파일까지만 확인했습니다.
+- `make test`는 컴파일러 없이 [독립적으로 작성한 기대값](tests/test_policy.py)과 입력 11,475개의 미리보기 판정 및 사유를 대조합니다. Apple Silicon macOS 15 이상에서 Python 3.11+, Git, make, Xcode 명령줄 도구를 준비하고 `make full`을 실행하면 고정된 버전의 커뮤니티 컴파일러를 받아 증명과 전체 검사를 다시 실행합니다. ARM64 Linux 라이브러리는 교차 컴파일까지만 확인했습니다.
 
 ## 사용할 때 주의할 점
 

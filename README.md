@@ -88,7 +88,7 @@ Use Apple Silicon macOS 15+, Python 3.11+, Git, make and the Xcode Command Line 
 
 | Command | What it does |
 | --- | --- |
-| `make test` | Run portable preview tests without the compiler |
+| `make test` | Check all 11,475 named requests against an independent [policy test](tests/test_policy.py) and run CLI tests without the compiler |
 | `make prove` | Check contracts and build `build/libagentguard.dylib` |
 | `make verify` | Run the preview tests, native boundary checks, six negative proof tests and snapshot comparison |
 | `make full` | Also run the C harness over every possible four-byte request |
