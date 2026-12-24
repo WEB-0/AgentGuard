@@ -104,3 +104,18 @@ class Packages(unittest.TestCase):
             (output / "SHA256SUMS").write_bytes(f"{digest}  {path.name}\n".encode())
             with self.assertRaisesRegex(ValueError, "permissions"):
                 unpack(root, output, root / "copies", "dev", preview_only=True)
+
+    def test_versioned_outputs_do_not_displace_an_earlier_manifest(self):
+        from tools.packages import output_directory
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            first = output_directory(base, "1.0.0", True)
+            package(ROOT, first, "1.0.0", preview_only=True)
+            manifest = (first / "SHA256SUMS").read_bytes()
+            second = output_directory(base, "1.1.0", True)
+            package(ROOT, second, "1.1.0", preview_only=True)
+            self.assertEqual(manifest, (first / "SHA256SUMS").read_bytes())
+            self.assertNotEqual(manifest, (second / "SHA256SUMS").read_bytes())
+            self.assertEqual(output_directory(base, "dev", False), base / "build/packages")
+            with self.assertRaises(ValueError):
+                output_directory(base, "../bad", False)

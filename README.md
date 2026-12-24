@@ -209,7 +209,7 @@ To check an existing build on Apple Silicon or ARM64 Linux, place the trusted ma
 
 With Python 3.11+ and make, run `make package-preview` to create and test a portable ZIP under `build/preview/`. It needs no native compiler, existing library or network access.
 
-Run `make package` on Apple Silicon to verify and stage the preview and macOS ZIPs with `SHA256SUMS` under `build/packages/`. The default label is `dev`. Use `VERSION=X.Y.Z` with numeric components for a versioned build. The ZIP metadata is fixed for repeatability with identical inputs. The target checks the archives against the trusted working tree, then runs the extracted CLI and C example in temporary folders. Run `make check-packages` with the same version to repeat these checks before any rebuild. This target does not publish a release.
+Run `make package` on Apple Silicon to verify and stage the preview and macOS ZIPs with `SHA256SUMS` under `build/packages/`. The default label is `dev`. Use `VERSION=X.Y.Z` with numeric components for a versioned build. Each numeric version gets its own subdirectory and checksum manifest, for example `build/packages/1.2.3/`. The ZIP metadata is fixed for repeatability with identical inputs. The target checks the archives against the trusted working tree, then runs the extracted CLI and C example in temporary folders. Run `make check-packages` with the same version to repeat these checks before any rebuild. This target does not publish a release.
 
 After an intentional policy change, update the independent [test matrix](tests/matrix.c) and run `make snapshot` to regenerate the preview. Review the diff, refresh `TABLE_SHA256` in the script using `table_digest` on the regenerated JSON and repeat `make full`.
 

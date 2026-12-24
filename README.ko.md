@@ -145,7 +145,7 @@ ARM64 Linux에서 교차 컴파일한 파일을 검사하려면 같은 소스 �
 
 Python 3.11 이상과 make만 있으면 `make package-preview`로 `build/preview/` 아래에 미리보기 ZIP을 만들고 압축을 풀어 검사할 수 있습니다. 네이티브 도구나 네트워크는 필요 없습니다.
 
-Apple Silicon에서 `make package`를 실행하면 검증을 거쳐 `build/packages/`에 미리보기와 macOS용 ZIP 파일, `SHA256SUMS`를 만듭니다. 압축을 풀어 CLI와 C 예제도 실행합니다. 재빌드 전에 같은 버전으로 `make check-packages`를 실행하면 배포 파일만 다시 검사합니다. GitHub에 게시하지 않습니다.
+Apple Silicon에서 `make package`를 실행하면 검증을 거쳐 `build/packages/`에 미리보기와 macOS용 ZIP 파일, `SHA256SUMS`를 만듭니다. 압축을 풀어 CLI와 C 예제도 실행합니다. 재빌드 전에 같은 버전으로 `make check-packages`를 실행하면 배포 파일만 다시 검사합니다. `VERSION=1.2.3`처럼 버전을 지정하면 별도 하위 디렉터리에 파일과 체크섬을 보관합니다. GitHub에 게시하지 않습니다.
 
 두 묶음이 같은 대상에 대한 한 작업이면 `agentguard_decide_parts`로 건수를 합산하고 더 엄격한 등급을 적용할 수 있습니다. 예를 들어 한 건씩 두 묶음을 지우면 일괄 삭제로 차단됩니다. 두 묶음의 작업 종류나 대상이 다르면 이 함수를 사용하지 마세요.
 
