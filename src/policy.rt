@@ -281,3 +281,28 @@ pub extern "C" fn agentguard_abi_version() -> u8
 {
     1
 }
+
+// Host values can be wider than a byte. Never truncate before validation.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_join_label_checked(left: u64, right: u64) -> u8
+    ensures range { (1 ≤ result) × (result ≤ 3) }
+    ensures public_only { (result ≡ 1) ↔ ((left ≡ 1) × (right ≡ 1)) }
+    ensures protect_unknown {
+        (result ≡ 3) ↔ ((left ≡ 0) ⊎ (right ≡ 0) ⊎ (3 ≤ left) ⊎ (3 ≤ right))
+    }
+{
+    if left > 255 || right > 255 { return SECRET; }
+    agentguard_join_label(left as u8, right as u8)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_merge_checked(left: u64, right: u64) -> u8
+    ensures closed { result ≤ 2 }
+    ensures unanimous { (result ≡ 1) ↔ ((left ≡ 1) × (right ≡ 1)) }
+    ensures wide_veto {
+        (result ≡ 0) ↔ ((left ≡ 0) ⊎ (right ≡ 0) ⊎ (2 < left) ⊎ (2 < right))
+    }
+{
+    if left > 255 || right > 255 { return 0; }
+    agentguard_merge(left as u8, right as u8)
+}

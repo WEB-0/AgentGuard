@@ -63,7 +63,9 @@ int main(int argc, char **argv) {
             label = left > right ? left : right;
         if (left >= AG_ALLOW && left <= AG_ASK && right >= AG_ALLOW && right <= AG_ASK)
             effect = left > right ? left : right;
-        if (agentguard_join_label(left, right) != label || agentguard_merge(left, right) != effect) {
+        if (agentguard_join_label_checked(left, right) != label ||
+            agentguard_merge_checked(left, right) != effect ||
+            agentguard_join_label(left, right) != label || agentguard_merge(left, right) != effect) {
             fprintf(stderr, "Composition mismatch for %u and %u\n", left, right);
             return 1;
         }
@@ -93,7 +95,11 @@ int main(int argc, char **argv) {
     const uint64_t oversized[] = {256, 257, 258, 65537, UINT32_MAX, UINT64_MAX};
     for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i) {
         uint64_t v = oversized[i];
-        if (agentguard_write(1, 1, 1, v) != AG_DENY ||
+        if (agentguard_join_label_checked(v, AG_PUBLIC) != AG_SECRET ||
+            agentguard_join_label_checked(AG_PUBLIC, v) != AG_SECRET ||
+            agentguard_merge_checked(v, AG_ALLOW) != AG_DENY ||
+            agentguard_merge_checked(AG_ASK, v) != AG_DENY ||
+            agentguard_write(1, 1, 1, v) != AG_DENY ||
             agentguard_decide_checked(v, 1, 1, 1) != AG_DENY ||
             agentguard_decide_checked(1, v, 1, 1) != AG_DENY ||
             agentguard_decide_checked(1, 1, v, 1) != AG_DENY ||
