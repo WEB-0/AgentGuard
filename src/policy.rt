@@ -342,3 +342,22 @@ pub extern "C" fn agentguard_read_only(action: u64, target: u64, label: u64, cou
     if action != 1 { return 0; }
     agentguard_decide_checked(action, target, label, count)
 }
+
+// Keep audit reasons in sync with decisions made on wide host inputs.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_rule_checked(action: u64, target: u64, label: u64, count: u64) -> u8
+    ensures known { result ≤ 10 }
+    ensures invalid_wide {
+        (result ≡ 0) ↔ ((action ≡ 0) ⊎ (5 < action) ⊎ (target ≡ 0) ⊎ (3 < target)
+            ⊎ (label ≡ 0) ⊎ (3 < label) ⊎ (count ≡ 0) ⊎ (255 < count))
+    }
+    ensures local_wide {
+        (result ≡ 1) ↔ ((target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count) × (count ≤ 255)
+            × ((action ≡ 1) ⊎ ((action ≡ 2) × (count ≡ 1))))
+    }
+{
+    if count > 255 || action > 255 || target > 255 || label > 255 {
+        return INVALID;
+    }
+    agentguard_rule(action as u8, target as u8, label as u8, count as u8)
+}

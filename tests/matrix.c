@@ -115,7 +115,11 @@ int main(int argc, char **argv) {
     const uint64_t oversized[] = {256, 257, 258, 65537, UINT32_MAX, UINT64_MAX};
     for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i) {
         uint64_t v = oversized[i];
-        if (agentguard_read_only(v, 1, 1, 1) != AG_DENY ||
+        if (agentguard_rule_checked(v, 1, 1, 1) != AG_INVALID ||
+            agentguard_rule_checked(1, v, 1, 1) != AG_INVALID ||
+            agentguard_rule_checked(1, 1, v, 1) != AG_INVALID ||
+            agentguard_rule_checked(1, 1, 1, v) != AG_INVALID ||
+            agentguard_read_only(v, 1, 1, 1) != AG_DENY ||
             agentguard_read_only(1, v, 1, 1) != AG_DENY ||
             agentguard_read_only(1, 1, v, 1) != AG_DENY ||
             agentguard_read_only(1, 1, 1, v) != AG_DENY ||
@@ -145,7 +149,8 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Inspection mismatch at (%u,%u,%u,%u)\n", a,t,l,n);
             return 1;
         }
-        if (!full && agentguard_decide_checked(a, t, l, n) != effect) {
+        if (!full && (agentguard_decide_checked(a, t, l, n) != effect ||
+                      agentguard_rule_checked(a, t, l, n) != expected)) {
             fprintf(stderr, "Wide input mismatch at (%u,%u,%u,%u)\n", a,t,l,n);
             return 1;
         }

@@ -31,6 +31,8 @@ uint8_t agentguard_decide_parts(uint64_t action, uint64_t target,
 uint8_t agentguard_read_only(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide_checked(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
+/* Returns an ag_rule, never an ag_effect. Oversized fields return AG_INVALID. */
+uint8_t agentguard_rule_checked(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_rule(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_effect(uint8_t rule);
 /* Use the checked forms before narrowing host classifications or verdicts. */

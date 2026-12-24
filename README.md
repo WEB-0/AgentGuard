@@ -161,7 +161,7 @@ uint8_t decision = agentguard_decide(AG_SEND, AG_REGISTERED, label, 1);
 // decision == AG_DENY
 ```
 
-- `agentguard_rule` returns a reason code. `agentguard_effect` converts a reason into a decision. Keep the two kinds of codes separate.
+- `agentguard_rule` returns a reason code. `agentguard_effect` converts a reason into a decision. Keep the two kinds of codes separate. For wide inputs log `agentguard_rule_checked` using the original four values. For example, 257 items gives `AG_INVALID`, matching the checked denial.
 - `agentguard_join_label` treats unknown provenance as secret. `agentguard_merge` combines independent **decisions** about the same request. A denial or unknown decision takes priority, then review. For unsigned 64-bit host values use `agentguard_join_label_checked` and `agentguard_merge_checked` before narrowing. For example, 257 must never become public or allow.
 - Use `agentguard_decide_checked` for four unsigned 64-bit inputs. It denies any value above 255 before conversion, so 257 writes cannot wrap to one. Reserve `agentguard_decide` for validated bytes. Count affected items before splitting work into calls.
 - For two nonempty groups with the same action and target, `agentguard_decide_parts(AG_DELETE, AG_WORKSPACE, AG_PUBLIC, 1, AG_PRIVATE, 1)` returns `AG_DENY`. It evaluates one two-item delete with the most restrictive label. Never combine different actions or targets this way.
