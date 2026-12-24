@@ -56,6 +56,10 @@ python3 agentguard.py --explain en send registered private 1
 # {"decision":"deny","reason":"private_send","explanation":"Private material cannot be sent, even to a registered recipient."}
 ```
 
+### Check an installation
+
+Run `python3 -I diagnose.py` in a checkout or extracted distribution. It checks the pinned preview and three known outcomes. Add `--native` in a trusted native installation to compare all 11,475 named decisions and reasons with the preview and check the extensions. Exit 0 means the installation checks passed. Never use the diagnostic exit code as an authorization result.
+
 ### Preview in Python
 
 ```python

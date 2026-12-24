@@ -60,6 +60,10 @@ python3 agentguard.py --explain ko send registered private 1
 # {"decision":"deny","reason":"private_send","explanation":"등록된 수신자에게도 비공개 자료를 보낼 수 없습니다."}
 ```
 
+### 설치 확인하기
+
+압축을 푼 폴더에서 `python3 -I diagnose.py`를 실행하세요. 신뢰하는 네이티브 빌드에서는 `--native`를 붙여 11,475개 판정과 사유를 비교할 수 있습니다. 종료 코드 0은 설치 확인 성공을 뜻합니다. 작업 허가에 이 값을 쓰지 마세요.
+
 ### Python에서 호출하기
 
 `from agentguard import check`로 가져온 뒤 `result = check("delete", "workspace", "private", 1)`처럼 건수를 정수로 넘기세요. 이 예에서 `result.decision`은 `ask`이고 `result.allowed`는 거짓입니다. `result.reason`은 사유 코드입니다. 컴파일된 정책을 쓰려면 `native=True`를 추가하세요.

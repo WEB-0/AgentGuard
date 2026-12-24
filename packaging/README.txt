@@ -6,6 +6,7 @@ Offline preview / 오프라인 미리보기
 Run with Python 3.11+ in the extracted folder.
 압축을 푼 폴더에서 Python 3.11 이상으로 실행하세요.
 
+    python3 -I diagnose.py
     python3 agentguard.py read workspace public 1
     python3 agentguard.py --explain ko send registered private 1
     python3 agentguard.py --batch < examples/requests.txt

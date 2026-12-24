@@ -48,6 +48,10 @@ def unpack(root, output, folder, version, *, preview_only=False):
 
 
 def smoke(folder, native):
+    options = ["--native"] if native else []
+    output = subprocess.check_output([sys.executable, "-I", "diagnose.py", *options], cwd=folder, timeout=30)
+    if json.loads(output).get("ok") is not True:
+        raise RuntimeError("installation check failed")
     def cli(args, code, expected, data=None):
         run = subprocess.run([sys.executable, "-I", "agentguard.py", *args.split()], cwd=folder,
                              capture_output=True, input=data, timeout=20)
