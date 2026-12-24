@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT))
 from agentguard import require_native_artifact
 
 COMMON = ("LICENSE", "SECURITY.md", "agentguard.py", "diagnose.py", "policy.json",
-          "examples/requests.txt", "examples/requests.jsonl", "packaging/README.txt")
+          "examples/requests.txt", "examples/requests.jsonl", "examples/playground.html",
+          "packaging/README.txt")
 NATIVE = ("build/libagentguard.dylib", "include/agentguard.h", "examples/review.c")
 FILES = {"preview": COMMON, "macos-arm64": COMMON + NATIVE}
 

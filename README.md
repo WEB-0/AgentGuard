@@ -27,7 +27,9 @@ Can you think of two operations that look the same to AgentGuard but deserve dif
 
 ## Try it offline
 
-Clone the repository and use Python 3.11+ with no extra packages.
+**Try the [offline policy lab](examples/playground.html)** by downloading the HTML file and opening it in a browser. No server or installation is needed. Select “Send a notice” and then “Add private notes” to see how the decision changes. This demo shows the base v1 table only.
+
+For the command line, clone the repository and use Python 3.11+ with no extra packages.
 
 ```sh
 git clone https://github.com/WEB-0/AgentGuard.git

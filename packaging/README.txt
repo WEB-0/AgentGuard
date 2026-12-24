@@ -3,6 +3,9 @@ https://github.com/WEB-0/AgentGuard
 
 Offline preview / 오프라인 미리보기
 
+Open examples/playground.html in a browser to explore the base policy offline.
+브라우저에서 examples/playground.html을 열면 설치 없이 기본 정책을 체험할 수 있습니다.
+
 Run with Python 3.11+ in the extracted folder.
 압축을 푼 폴더에서 Python 3.11 이상으로 실행하세요.
 

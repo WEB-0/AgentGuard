@@ -74,6 +74,12 @@ For a gate on looser decisions only, append `--fail-on relaxation`. A denial bec
 
 허용 범위가 넓어지는 경우만 검사하려면 `--fail-on relaxation`을 붙이세요. 차단에서 승인 필요로 바뀐 경우도 포함합니다. 사유만 바뀐 경우에는 보고서에 표시하고 통과합니다.
 
+## Offline lab / 정책 실험실
+
+After changing the table or explanations, run `python3 -I tools/playground.py --write`. Review the embedded data diff and open [the demo](examples/playground.html) locally in both languages. `make test` checks the embedded data.
+
+판정표나 설명 문구를 바꿨다면 위 명령으로 실험실의 데이터를 갱신하세요. 변경 내용을 확인하고 한국어와 영어 화면을 모두 열어 보세요.
+
 ## Checks
 
 Python 3.11+ · Run from the repository root / 저장소 최상위 폴더에서 실행하세요.
