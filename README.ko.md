@@ -66,6 +66,8 @@ python3 agentguard.py --explain ko send registered private 1
 
 여러 번 검사할 때는 `session = agentguard.Evaluator(native=True, read_only=True)`를 한 번 만들고 `session.check(...)` 또는 `session.check_parts(...)`를 호출하세요. 두 메서드는 모두 `Decision`을 반환합니다. 정책을 바꾸거나 로드 오류를 해결한 후에는 세션을 새로 만드세요. 세션 자체를 호출하면 튜플을 반환하므로 그 참·거짓으로 실행 여부를 정하면 안 됩니다.
 
+자료 두 개를 합쳐 한 명에게 전송한다면 `session.check_derived("send", "registered", ["public", "private"], 1)`처럼 입력하세요. 비공개 자료가 하나라도 있으면 전송을 차단합니다. 자료 수와 실제 전송 건수를 구분하고 결과물 자체의 등급도 포함하세요. 출처가 없거나 불분명하면 비밀 자료로 취급합니다.
+
 ### 읽기 전용으로 검사하기
 
 CLI에서 `--read-only`를 붙이거나 Python에서 `check(..., read_only=True)`를 쓰면 작업 폴더의 공개·비공개 자료 읽기만 허용합니다. 평소 승인할 수 있던 삭제나 전송도 바로 차단합니다. 기존에 차단되던 요청은 원래 사유가 표시됩니다. 실제 파일 권한도 호스트에서 제한하세요.

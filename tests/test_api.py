@@ -60,3 +60,14 @@ class TypedPreview(unittest.TestCase):
         for bad in (row.decode(), {}, b"", row + b"\n" + row, row + b"\n\n", row.rjust(4097),
                     row[:-1] + b',"\\u0063ount":1}', row.replace(b"1", b"true"), row + b"\xff"):
             self.assertEqual(session.check_json(bad).reason, "invalid_input")
+
+    def test_source_count_is_independent_of_effect_count(self):
+        from agentguard import Evaluator
+        session = Evaluator()
+        labels = ["public"] * 300
+        self.assertEqual(session.check_derived("send", "registered", labels, 1).reason, "review_send")
+        self.assertEqual(session.check_derived("send", "registered", labels, 2).reason, "bulk_remote")
+        for mixed in (["private", "public"], ["public", "private"]):
+            self.assertEqual(session.check_derived("send", "registered", mixed, 1).reason, "private_send")
+        for unknown in (None, [], "public", ["public", ""], ["private", "secret"], [1]):
+            self.assertEqual(session.check_derived("read", "workspace", unknown, 1).reason, "secret_data")

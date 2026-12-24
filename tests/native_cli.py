@@ -10,6 +10,15 @@ CLI = Path(__file__).resolve().parents[1] / "agentguard.py"
 
 
 class NativeCLI(unittest.TestCase):
+    def test_native_report_classification(self):
+        sys.path.insert(0, str(CLI.parent))
+        from agentguard import Evaluator
+        session = Evaluator(native=True)
+        for labels, expected in ((["public", "public"], "review_send"),
+                                 (["public", "private"], "private_send"),
+                                 (["unknown"], "secret_data")):
+            self.assertEqual(session.check_derived("send", "registered", labels, 1).reason, expected)
+
     def test_native_and_preview_agree_on_inspection(self):
         from itertools import product
         sys.path.insert(0, str(CLI.parent))
