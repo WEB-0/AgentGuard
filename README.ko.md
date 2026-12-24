@@ -53,6 +53,13 @@ python3 agentguard.py send registered private 1
 
 `ask`가 나오면 검토가 끝날 때까지 실행을 멈춰야 합니다. CLI 종료 코드는 허용 0, 차단 1, 승인 필요 2입니다. C 함수의 반환값은 허용 1, 차단 0, 승인 필요 2입니다.
 
+`--explain ko`를 추가하면 판정 이유를 한국어로 보여 줍니다. 영어는 `--explain en`을 사용하세요. 두 옵션 모두 `--native`와 함께 쓸 수 있으며 종료 코드는 그대로입니다.
+
+```sh
+python3 agentguard.py --explain ko send registered private 1
+# {"decision":"deny","reason":"private_send","explanation":"등록된 수신자에게도 비공개 자료를 보낼 수 없습니다."}
+```
+
 ### Rattle로 직접 판정하기
 
 Apple Silicon Mac에서 신뢰하는 소스의 `make prove`를 실행한 뒤 아래 두 명령을 비교해 보세요. `--native`는 로컬 빌드의 라이브러리를 불러옵니다. 로드에 실패하면 `native_error`로 차단합니다. 실제 파일은 만들거나 수정하지 않습니다.
