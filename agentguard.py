@@ -10,7 +10,7 @@ from pathlib import Path
 TABLE = Path(__file__).with_name("policy.json")
 EXIT = {"allow": 0, "deny": 1, "ask": 2}
 USAGE = """usage: python3 agentguard.py [--native] [--explain en|ko] ACTION TARGET LABEL COUNT
-       python3 agentguard.py [--native] [--explain en|ko] (--batch | --jsonl) < requests.txt
+       python3 agentguard.py [--native] [--explain en|ko] [--stop-on-block] (--batch | --jsonl) < requests.txt
        python3 agentguard.py [--native] --summary (--batch | --jsonl) < requests.txt
   ACTION   read | write | delete | send | pay
            --native also accepts create and replace
@@ -261,11 +261,15 @@ def main(args):
         return 64
     native = False
     summary = False
+    stop = False
     batch = None
     language = None
     while args:
         if args[0] == "--native" and not native:
             native = True
+            args = args[1:]
+        elif args[0] == "--stop-on-block" and not stop:
+            stop = True
             args = args[1:]
         elif args[0] == "--summary" and not summary:
             summary = True
@@ -280,7 +284,7 @@ def main(args):
         else:
             break
     evaluate = Evaluator(native)
-    if batch and not args and not (summary and language):
+    if batch and not args and not (summary and (language or stop)):
         status = None
         decisions = dict.fromkeys(EXIT, 0)
         reasons = Counter()
@@ -292,6 +296,8 @@ def main(args):
             else:
                 sys.stdout.buffer.write(encode(result, language))
                 sys.stdout.buffer.flush()
+                if stop and result[0] != "allow":
+                    return EXIT[result[0]]
             # CLI exit numbers are not ordered by severity. A denial wins.
             if status in (None, 0) or result[0] == "deny":
                 status = EXIT[result[0]]
@@ -304,7 +310,7 @@ def main(args):
         if status is not None:
             return status
     # Empty input and conflicting arguments cannot report success.
-    result = ("deny", "invalid_input") if batch or summary else evaluate(args)
+    result = ("deny", "invalid_input") if batch or summary or stop else evaluate(args)
     sys.stdout.buffer.write(encode(result, language))
     return EXIT[result[0]]
 
