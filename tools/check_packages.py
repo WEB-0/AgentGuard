@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from packages import FILES, ROOT, archive_name, member_name
+from packages import FILES, ROOT, archive_name, member_name, output_directory
 from agentguard import require_native_artifact
 
 
@@ -81,7 +81,7 @@ def main():
     parser.add_argument("--version", default="dev")
     parser.add_argument("--preview-only", action="store_true")
     args = parser.parse_args()
-    output = ROOT / "build" / ("preview" if args.preview_only else "packages")
+    output = output_directory(ROOT, args.version, args.preview_only)
     with tempfile.TemporaryDirectory() as folder:
         copies = unpack(ROOT, output, Path(folder), args.version, preview_only=args.preview_only)
         if not args.preview_only:

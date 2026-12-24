@@ -17,9 +17,19 @@ NATIVE = ("build/libagentguard.dylib", "include/agentguard.h", "examples/review.
 FILES = {"preview": COMMON, "macos-arm64": COMMON + NATIVE}
 
 
-def archive_name(version, kind):
+def validate_version(version):
     if not re.fullmatch(r"dev|[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("expected dev or a three-part version")
+
+
+def output_directory(root, version, preview_only):
+    validate_version(version)
+    base = root / "build" / ("preview" if preview_only else "packages")
+    return base if version == "dev" else base / version
+
+
+def archive_name(version, kind):
+    validate_version(version)
     return f"AgentGuard-{version}-{kind}"
 
 
@@ -62,5 +72,5 @@ if __name__ == "__main__":
     parser.add_argument("--version", default="dev")
     parser.add_argument("--preview-only", action="store_true")
     args = parser.parse_args()
-    folder = "preview" if args.preview_only else "packages"
-    package(ROOT, ROOT / "build" / folder, args.version, preview_only=args.preview_only)
+    output = output_directory(ROOT, args.version, args.preview_only)
+    package(ROOT, output, args.version, preview_only=args.preview_only)
