@@ -361,9 +361,10 @@ def _read_records(stream, *, jsonl):
     limit = 4096
     while line := stream.readline(limit + 1):
         if len(line) > limit:
+            # A caller stopping on this denial need not wait for the rest of the line.
+            yield []
             while line and not line.endswith(b"\n"):
                 line = stream.readline(limit + 1)
-            yield []
             continue
         if line.endswith(b"\n"):
             line = line[:-2] if line.endswith(b"\r\n") else line[:-1]
