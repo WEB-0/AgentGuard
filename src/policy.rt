@@ -227,3 +227,21 @@ pub extern "C" fn agentguard_decide_checked(action: u64, target: u64, label: u64
     }
     agentguard_decide(action as u8, target as u8, label as u8, count as u8)
 }
+
+// Combine nonempty parts of the same operation. Zero is an invalid count,
+// including after overflow. A later addition must never revive it.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_add_count(left: u64, right: u64) -> u8
+    ensures invalid_total {
+        (result ≡ 0) ↔ ((left ≡ 0) ⊎ (right ≡ 0) ⊎ (255 < left + right))
+    }
+    ensures exact_total {
+        ((1 ≤ left) × (1 ≤ right) × (left + right ≤ 255)) → (result ≡ left + right)
+    }
+{
+    if left == 0 || right == 0 || left > 255 || right > 255 {
+        return 0;
+    }
+    let total = left + right;
+    if total > 255 { 0 } else { total as u8 }
+}
