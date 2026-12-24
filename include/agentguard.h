@@ -9,6 +9,7 @@ extern "C" {
 enum ag_action { AG_READ = 1, AG_WRITE, AG_DELETE, AG_SEND, AG_PAY };
 enum ag_target { AG_WORKSPACE = 1, AG_REGISTERED, AG_OUTSIDE };
 enum ag_label  { AG_PUBLIC = 1, AG_PRIVATE, AG_SECRET };
+enum ag_write_mode { AG_CREATE_ONLY = 1, AG_REPLACE = 2 };
 enum ag_effect { AG_DENY = 0, AG_ALLOW = 1, AG_ASK = 2 };
 enum ag_rule {
     AG_INVALID = 0, AG_LOCAL, AG_REVIEW_WRITES, AG_REVIEW_DELETE, AG_REVIEW_SEND,
@@ -18,6 +19,8 @@ enum ag_rule {
 
 /* Validate wide inputs BEFORE converting to bytes. Count is 1 through 255.
    Only AG_ALLOW may proceed. AG_ASK suspends execution for external review. */
+/* Use AG_CREATE_ONLY only with a host operation that cannot replace an existing file. */
+uint8_t agentguard_write(uint64_t target, uint64_t label, uint64_t count, uint64_t mode);
 uint8_t agentguard_decide_checked(uint64_t action, uint64_t target, uint64_t label, uint64_t count);
 uint8_t agentguard_decide(uint8_t action, uint8_t target, uint8_t label, uint8_t count);
 uint8_t agentguard_rule(uint8_t action, uint8_t target, uint8_t label, uint8_t count);

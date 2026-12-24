@@ -245,3 +245,31 @@ pub extern "C" fn agentguard_add_count(left: u64, right: u64) -> u8
     let total = left + right;
     if total > 255 { 0 } else { total as u8 }
 }
+
+// Optional write policy. The host must enforce create-only semantics at the
+// actual write, and supply 0 when it cannot establish the intended mode.
+const CREATE_ONLY: u64 = 1;
+const REPLACE: u64 = 2;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_write(target: u64, label: u64, count: u64, mode: u64) -> u8
+    ensures closed { result ≤ 2 }
+    ensures create_only {
+        (result ≡ 1) ↔ ((target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (count ≡ 1) × (mode ≡ 1))
+    }
+    ensures review_write {
+        (result ≡ 2) ↔ ((target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count) × (count ≤ 255)
+            × ((mode ≡ 2) ⊎ ((mode ≡ 1) × (2 ≤ count))))
+    }
+    ensures unknown_mode { ((mode ≡ 0) ⊎ (2 < mode)) → (result ≡ 0) }
+    ensures no_silent_replace { (mode ≡ 2) → (result ≢ 1) }
+{
+    let decision = agentguard_decide_checked(2, target, label, count);
+    if mode == CREATE_ONLY {
+        decision
+    } else if mode == REPLACE {
+        agentguard_merge(decision, 2)
+    } else {
+        0
+    }
+}

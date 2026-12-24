@@ -12,7 +12,7 @@
 
 > AI에게 회의록 한 부를 정리해 달라고 했습니다. 새 파일로 저장하는 건 허용해도 좋지만, 녹음도 백업도 없다면 유일한 원본을 덮어쓰기 전에 물어봐야 합니다. 실수로 빠진 내용을 복구할 수 없기 때문입니다.
 
-현재 두 작업은 모두 `write workspace private 1`로 표현될 수 있습니다. 이런 사례는 연동 프로그램이 원본의 존재 여부를 확인해야 하는지, 정책에 새 입력이 필요한지 논의하는 데 도움이 됩니다. 지금 규칙으로 표현하기 어려운 사례도 환영합니다.
+현재 두 작업은 모두 `write workspace private 1`로 표현될 수 있습니다. 이런 사례는 이 사례를 반영한 [새 쓰기 함수](README.md#protecting-originals)는 연동 프로그램이 작업 방식을 알려 주면 덮어쓰기에 승인을 요구합니다. 지금 규칙으로 표현하기 어려운 사례도 환영합니다.
 
 공개 이슈에는 가상의 정보만 사용해 주세요. 실제 이름, 파일, 대화 기록, 인증 정보는 빼 주세요. 취약점이 의심되면 [보안 제보 안내](SECURITY.md#reporting)를 따라 주세요.
 
@@ -32,7 +32,7 @@ Describe the task, the decision you want and why. If a single fact would change 
 
 > I asked an assistant to clean up a meeting transcript. It can save a new draft on its own. If there's no recording or backup, it should ask before overwriting my only copy. I couldn't recover anything it left out.
 
-Both requests can map to `write workspace private 1` today. This example gives us a concrete design question. Should the host check whether the original exists, or does the policy need a new input? Cases the current vocabulary cannot express are especially useful.
+Both requests can map to `write workspace private 1` today. This example led to the [mode-aware write API](README.md#protecting-originals), which asks for review when the host specifies replacement. Cases the current vocabulary cannot express are especially useful.
 
 Use fictional details. Leave out real names, files, logs and credentials. For a suspected vulnerability, follow the [reporting guide](SECURITY.md#reporting).
 

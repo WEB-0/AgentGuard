@@ -17,7 +17,7 @@ AI에게 학교 행사 안내문을 학부모에게 보내 달라고 했다고 �
 <details>
 <summary><strong>직접 판단해 보세요.</strong> 새 초안을 저장할 때와 하나뿐인 원본을 덮어쓸 때, 같은 권한을 줘도 될까요?</summary>
 
-현재 두 작업은 모두 <code>write workspace private 1</code>로 표현할 수 있어 둘 다 <strong>허용</strong>됩니다. 네 가지 입력만으로는 원본이 사라지는지 알 수 없습니다. 연동하는 프로그램에서 덮어쓰기 전 확인 절차를 추가할 수 있습니다.
+기본 규칙에서는 두 작업 모두 <code>write workspace private 1</code>로 표현돼 <strong>허용</strong>됩니다. 연동 프로그램에서 작업 방식을 구분할 수 있다면 <code>agentguard_write</code>를 사용해 덮어쓰기 전에 승인을 요청할 수 있습니다.
 
 이처럼 같은 판정이 나오지만 다르게 처리하고 싶은 상황이 있다면 <a href="https://github.com/WEB-0/AgentGuard/issues/new?template=scenario.md">가상의 사례를 제안해 주세요</a>. 설치나 코딩 없이 한국어로 참여할 수 있습니다.
 
@@ -61,6 +61,8 @@ python3 agentguard.py send registered private 1
 - `make test`는 컴파일러 없이 [독립적으로 작성한 기대값](tests/test_policy.py)과 입력 11,475개의 미리보기 판정 및 사유를 대조합니다. Apple Silicon macOS 15 이상에서 Python 3.11+, Git, make, Xcode 명령줄 도구를 준비하고 `make full`을 실행하면 고정된 버전의 커뮤니티 컴파일러를 받아 증명과 전체 검사를 다시 실행합니다. ARM64 Linux 라이브러리는 교차 컴파일까지만 확인했습니다.
 
 ## 사용할 때 주의할 점
+
+원본을 보호하려면 [새 쓰기 함수](README.md#protecting-originals)를 사용하세요. `AG_CREATE_ONLY`는 파일이 이미 있으면 쓰기가 실패하도록 보장할 수 있을 때만 쓰세요. `AG_REPLACE`는 덮어쓰기에 승인을 요구하며, 차단 대상은 그대로 차단합니다. 작업 방식이 불명확하면 차단합니다. 추가된 함수는 v0.1.0 배포 파일에 없으므로 최신 소스에서 빌드하세요.
 
 64비트 부호 없는 정수를 받을 때는 `agentguard_decide_checked`를 사용하세요. 255를 넘는 값은 바이트로 변환하기 전에 차단하므로 257건이 1건으로 잘리지 않습니다.
 
