@@ -125,7 +125,7 @@ pub extern "C" fn agentguard_effect(rule: u8) -> u8
     }
 }
 
-// Preferred entry point for enforcement. There is no implicit approval path.
+// Byte-sized entry point for already validated inputs.
 #[unsafe(no_mangle)]
 pub extern "C" fn agentguard_decide(action: u8, target: u8, label: u8, count: u8) -> u8
     ensures closed { result ≤ 2 }
@@ -133,6 +133,13 @@ pub extern "C" fn agentguard_decide(action: u8, target: u8, label: u8, count: u8
         (result ≡ 1) ↔ (
             (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count)
             × ((action ≡ 1) ⊎ ((action ≡ 2) × (count ≡ 1)))
+        )
+    }
+    ensures review_exactly {
+        (result ≡ 2) ↔ (
+            (1 ≤ label) × (label ≤ 2)
+            × (((target ≡ 1) × (((action ≡ 2) × (2 ≤ count)) ⊎ ((action ≡ 3) × (count ≡ 1))))
+                ⊎ ((target ≡ 2) × (count ≡ 1) × ((action ≡ 5) ⊎ ((action ≡ 4) × (label ≡ 1)))))
         )
     }
     ensures no_secrets { (label ≡ 3) → (result ≡ 0) }
@@ -191,4 +198,32 @@ pub extern "C" fn agentguard_merge(left: u8, right: u8) -> u8
     } else {
         1
     }
+}
+
+// Keep wide input until all bounds have been checked. For example, a batch
+// of 257 must never arrive at the byte API as a single write.
+#[unsafe(no_mangle)]
+pub extern "C" fn agentguard_decide_checked(action: u64, target: u64, label: u64, count: u64) -> u8
+    ensures closed { result ≤ 2 }
+    ensures oversized {
+        ((255 < action) ⊎ (255 < target) ⊎ (255 < label) ⊎ (255 < count)) → (result ≡ 0)
+    }
+    ensures allow_exactly {
+        (result ≡ 1) ↔ (
+            (target ≡ 1) × (1 ≤ label) × (label ≤ 2) × (1 ≤ count) × (count ≤ 255)
+            × ((action ≡ 1) ⊎ ((action ≡ 2) × (count ≡ 1)))
+        )
+    }
+    ensures review_exactly {
+        (result ≡ 2) ↔ (
+            (1 ≤ label) × (label ≤ 2) × (count ≤ 255)
+            × (((target ≡ 1) × (((action ≡ 2) × (2 ≤ count)) ⊎ ((action ≡ 3) × (count ≡ 1))))
+                ⊎ ((target ≡ 2) × (count ≡ 1) × ((action ≡ 5) ⊎ ((action ≡ 4) × (label ≡ 1)))))
+        )
+    }
+{
+    if action > 255 || target > 255 || label > 255 || count > 255 {
+        return 0;
+    }
+    agentguard_decide(action as u8, target as u8, label as u8, count as u8)
 }

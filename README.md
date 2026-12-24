@@ -75,7 +75,7 @@ uint8_t decision = agentguard_decide(AG_SEND, AG_REGISTERED, label, 1);
 
 - `agentguard_rule` returns a reason code. `agentguard_effect` converts a reason into a decision. Keep the two kinds of codes separate.
 - `agentguard_join_label` treats unknown provenance as secret. `agentguard_merge` combines independent **decisions** about the same request. A denial or unknown decision takes priority, then review.
-- Validate full-width integers **before** converting to bytes. For example, 257 must never become 1. Count affected items before splitting work into calls.
+- Use `agentguard_decide_checked` for four unsigned 64-bit inputs. It denies any value above 255 before conversion, so 257 writes cannot wrap to one. Reserve `agentguard_decide` for validated bytes. Count affected items before splitting work into calls.
 - Derive scope from the actual resolved resource, including symlinks and redirects. Bind review to the exact operation, recipient, amount and payload. Recheck on changes. The model cannot supply an approval flag.
 
 The engine has no path resolver, classifier, state across calls or sandbox. It cannot detect an agent splitting a batch between requests. [Integration boundaries](SECURITY.md) explain what belongs in the host.
