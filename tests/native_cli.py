@@ -49,6 +49,15 @@ class NativeCLI(unittest.TestCase):
                             LABELS.index(l) + 1, m, LABELS.index(r) + 1, n)
             self.assertEqual(result[0], EFFECTS[effect], parts)
 
+    def test_explicit_write_intent(self):
+        sys.path.insert(0, str(CLI.parent))
+        from agentguard import Evaluator
+        session = Evaluator(native=True, require_write_mode=True)
+        for action, reason in (("create", "local"), ("replace", "review_replace"),
+                               ("write", "write_mode_required")):
+            self.assertEqual(session.check(action, "workspace", "private", 1).reason, reason)
+            self.assertEqual(session.check(action, "workspace", "secret", 1).reason, "secret_data")
+
     def test_native_write_modes_in_restricted_sessions(self):
         for mode in ("create", "replace"):
             row = f"{mode} workspace private 1\n"

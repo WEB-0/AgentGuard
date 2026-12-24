@@ -180,6 +180,8 @@ In an inspection session, pass the actual requested action to `agentguard_read_o
 
 #### Protecting originals
 
+Use `--require-write-mode` or `require_write_mode=True` when a generic write might overwrite an original. This rejects ambiguous `write` requests. Only the native backend accepts explicit `create` and `replace`. The host must derive the mode and enforce creation without overwriting at execution time.
+
 For writes, the optional `agentguard_write` entry point can distinguish creation from replacement. Build from the current source for this and the other new helpers. The v0.1.0 binary predates them.
 
 ```c
