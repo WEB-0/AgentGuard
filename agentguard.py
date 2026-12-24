@@ -49,7 +49,7 @@ TABLE_SHA256 = "fe4428fdc2a9f9c03601fbbde74ecef71fa5db58022b4abf3c0a7cb28e19d8b5
 
 
 def table_digest(rows):
-    canonical = json.dumps(rows, sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(dict(rows), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("ascii")).hexdigest()
 
 
