@@ -78,6 +78,26 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Batch aggregation did not preserve denial\n");
         return 1;
     }
+    const uint64_t parts[] = {0, 1, 2, 127, 128, 254, 255, 256, 257, UINT64_MAX};
+    const uint64_t labels[] = {0, AG_PUBLIC, AG_PRIVATE, AG_SECRET, 4, 257, UINT64_MAX};
+    for (unsigned a = 0; a <= 6; ++a)
+    for (unsigned t = 0; t <= 4; ++t)
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; ++i)
+    for (size_t j = 0; j < sizeof parts / sizeof parts[0]; ++j)
+    for (size_t x = 0; x < sizeof labels / sizeof labels[0]; ++x)
+    for (size_t y = 0; y < sizeof labels / sizeof labels[0]; ++y) {
+        uint64_t l = labels[x], r = labels[y], m = parts[i], n = parts[j];
+        unsigned expected = AG_DENY;
+        if (t == AG_WORKSPACE && l >= 1 && l <= 2 && r >= 1 && r <= 2 &&
+            m > 0 && m < 255 && n > 0 && n <= 255 - m) {
+            if (a == AG_READ) expected = AG_ALLOW;
+            if (a == AG_WRITE) expected = AG_ASK;
+        }
+        if (agentguard_decide_parts(a, t, l, m, r, n) != expected) {
+            fprintf(stderr, "Parts mismatch at %u,%u labels[%zu,%zu] parts[%zu,%zu]\n", a,t,x,y,i,j);
+            return 1;
+        }
+    }
     // The stricter write API may only add restrictions to a normal write.
     for (unsigned t = 0; t <= 4; ++t)
     for (unsigned l = 0; l <= 4; ++l)
